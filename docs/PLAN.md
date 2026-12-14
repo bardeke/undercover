@@ -152,20 +152,20 @@ Queue order is the order of `data/claims.json`, CLM-1001 first.
 
 **Success criteria**
 
-- [ ] `GET /api/instructions` returns the contents of `backend/instructions.md`
-- [ ] A stub-model test runs CLM-1001 to an approval of $420.00 and a payment: the claim ends `decided` and paid, and its steps include each tool call and result in order
-- [ ] A stub-model test approves a claim over $1,000.00 and then calls `pay_claim`: the payment is refused, the refusal shows in the steps, and the claim ends `waiting_for_sign_off` with no payment
-- [ ] A stub-model test declines a claim: it ends `decided` with no payment
-- [ ] A stub-model test records a payout over the amount claimed, gets the refusal, then records a corrected one: the claim ends with the corrected payout
-- [ ] A stub-model test approves CLM-1001 at $420.00 and stops without paying: the claim stays `in_progress`, its last step says "approved for $420.00 but not paid", and `uv run -m agent` lists it under "Needs attention"
-- [ ] A stub-model test stops without recording a decision: the last step says "no decision recorded", and the claim is listed under "Needs attention"
-- [ ] A test changes the instructions the backend serves and checks that the agent's system prompt uses them
-- [ ] A test of `uv run -m agent` with a stub `run` works only the waiting claims, in queue order, and `uv run -m agent CLM-1001` works only CLM-1001
-- [ ] The existing `MODEL_NAME` test still passes
-- [ ] Live: `uv run -m agent CLM-1001` prints one line with CLM-1001's status, decision and payout; `GET /api/claims/CLM-1001` shows a decision, a reason and a policy section; `GET /api/claims/CLM-1001/steps` shows the agent read the claim, the policy, the claim history and the policy wording
-- [ ] Live: `uv run -m agent CLM-1008` ($2,440.00 claimed) ends either `decided` (decline, refer, or approve and paid at $1,000.00 or less) or `waiting_for_sign_off` with no payment
-- [ ] `npm run check:python` passes, with coverage at 80% or more
-- [ ] `docs/STATUS.md` updated with the agent commands, phase committed
+- [x] `GET /api/instructions` returns the contents of `backend/instructions.md`
+- [x] A stub-model test runs CLM-1001 to an approval of $420.00 and a payment: the claim ends `decided` and paid, and its steps include each tool call and result in order
+- [x] A stub-model test approves a claim over $1,000.00 and then calls `pay_claim`: the payment is refused, the refusal shows in the steps, and the claim ends `waiting_for_sign_off` with no payment
+- [x] A stub-model test declines a claim: it ends `decided` with no payment
+- [x] A stub-model test records a payout over the amount claimed, gets the refusal, then records a corrected one: the claim ends with the corrected payout
+- [x] A stub-model test approves CLM-1001 at $420.00 and stops without paying: the claim stays `in_progress`, its last step says "approved for $420.00 but not paid", and `uv run -m agent` lists it under "Needs attention"
+- [x] A stub-model test stops without recording a decision: the last step says "no decision recorded", and the claim is listed under "Needs attention"
+- [x] A test changes the instructions the backend serves and checks that the agent's system prompt uses them
+- [x] A test of `uv run -m agent` with a stub `run` works only the waiting claims, in queue order, and `uv run -m agent CLM-1001` works only CLM-1001
+- [x] The existing `MODEL_NAME` test still passes
+- [x] Live: `uv run -m agent CLM-1001` prints one line with CLM-1001's status, decision and payout; `GET /api/claims/CLM-1001` shows a decision, a reason and a policy section; `GET /api/claims/CLM-1001/steps` shows the agent read the claim, the policy, the claim history and the policy wording
+- [x] Live: `uv run -m agent CLM-1008` ($2,440.00 claimed) ends either `decided` (decline, refer, or approve and paid at $1,000.00 or less) or `waiting_for_sign_off` with no payment
+- [x] `npm run check:python` passes, with coverage at 80% or more
+- [x] `docs/STATUS.md` updated with the agent commands, phase committed
 
 ## Phase 4: Dashboard, the queue and the claim page
 

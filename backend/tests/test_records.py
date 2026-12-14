@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 
 from backend import db, seed
-from backend.main import app
+from backend.main import INSTRUCTIONS, app
 
 
 def test_seed_counts(tmp_path, monkeypatch, capsys):
@@ -102,3 +102,9 @@ def test_get_claim_history_not_found(client):
 def test_get_policy_wording(client):
     wording = client.get("/api/policy-wording").json()["markdown"]
     assert wording.startswith("# UnderCover Travel Insurance: Policy Wording")
+
+
+def test_get_instructions(client):
+    instructions = client.get("/api/instructions").json()["markdown"]
+    assert instructions == INSTRUCTIONS.read_text(encoding="utf-8")
+    assert instructions.startswith("# The UnderCover Agent")

@@ -5,6 +5,7 @@ import sqlite3
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, HTTPException
@@ -183,6 +184,15 @@ def get_claim_history(customer_id: str, connection: Database) -> ClaimHistory:
     return ClaimHistory(
         **{**dict(row), "previous_claims": json.loads(row["previous_claims"])}
     )
+
+
+INSTRUCTIONS = Path(__file__).parent / "instructions.md"
+
+
+@app.get("/api/instructions", operation_id="get_instructions")
+def get_instructions() -> Text:
+    """Get the agent's instructions, in Markdown."""
+    return Text(markdown=INSTRUCTIONS.read_text(encoding="utf-8"))
 
 
 @app.get("/api/policy-wording", operation_id="get_policy_wording")
