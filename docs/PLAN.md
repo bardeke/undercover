@@ -183,18 +183,18 @@ Queue order is the order of `data/claims.json`, CLM-1001 first.
 
 **Success criteria**
 
-- [ ] vitest tests cover the queue (rows, status labels, money format, links, both filters, the referral highlight, "Not paid") and the claim page (story, items, documents, policy, history, decision, payment), with `fetch` stubbed
-- [ ] e2e: the queue shows CLM-1001 and CLM-1025, each with its status
-- [ ] e2e: clicking a claim no test changes opens its page with the story and its documents
-- [ ] e2e: a claim decided through the API (approve at its full amount claimed, paid) shows "Approve", the payout, the reason and the policy section on its page and in the queue
-- [ ] e2e: a claim referred through the API appears under the "Referred" filter, highlighted, and the filtered list has no claim with another decision; the filter is still on after opening the claim and going back
-- [ ] Each e2e test that changes a claim uses one no other test uses, and no e2e test asserts a count by status or decision
-- [ ] After `npm run e2e`, `GET http://127.0.0.1:8000/api/claims/CLM-1001` on the dev backend is unchanged
-- [ ] Playwright MCP, with `npm run dev` running: http://localhost:5173 shows the 25 claims, and CLM-1001 and CLM-1008 show the agent's results from phase 3
-- [ ] Playwright MCP: CLM-1001's page shows its decision and reasons; computed styles show Instrument Sans on headings and JetBrains Mono on amounts
-- [ ] Playwright MCP, with dark mode emulated: the page background is `#04232E` and the panels are black
-- [ ] `npm run check:ts` passes (Prettier, ESLint, tsc, vitest at 80% or more) and `npm run e2e` passes
-- [ ] `docs/STATUS.md` updated, phase committed
+- [x] vitest tests cover the queue (rows, status labels, money format, links, both filters, the referral highlight, "Not paid") and the claim page (story, items, documents, policy, history, decision, payment), with `fetch` stubbed
+- [x] e2e: the queue shows CLM-1001 and CLM-1025, each with its status
+- [x] e2e: clicking a claim no test changes opens its page with the story and its documents
+- [x] e2e: a claim decided through the API (approve at its full amount claimed, paid) shows "Approve", the payout, the reason and the policy section on its page and in the queue
+- [x] e2e: a claim referred through the API appears under the "Referred" filter, highlighted, and the filtered list has no claim with another decision; the filter is still on after opening the claim and going back
+- [x] Each e2e test that changes a claim uses one no other test uses, and no e2e test asserts a count by status or decision
+- [x] After `npm run e2e`, `GET http://127.0.0.1:8000/api/claims/CLM-1001` on the dev backend is unchanged
+- [x] Playwright MCP, with `npm run dev` running: http://localhost:5173 shows the 25 claims, and CLM-1001 and CLM-1008 show the agent's results from phase 3
+- [x] Playwright MCP: CLM-1001's page shows its decision and reasons; computed styles show Instrument Sans on headings and JetBrains Mono on amounts
+- [x] Playwright MCP, with dark mode emulated: the page background is `#04232E` and the panels are black
+- [x] `npm run check:ts` passes (Prettier, ESLint, tsc, vitest at 80% or more) and `npm run e2e` passes
+- [x] `docs/STATUS.md` updated, phase committed
 
 ## Phase 5: Dashboard, live steps, sign-off and the instructions page
 

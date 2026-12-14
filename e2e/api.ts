@@ -1,0 +1,47 @@
+import type { APIRequestContext } from "@playwright/test";
+
+// Each test that changes a claim uses its own claim, so the tests can run in
+// parallel on one database. Claims no test changes: CLM-1001, CLM-1024, CLM-1025.
+
+async function post(request: APIRequestContext, path: string, data?: object) {
+  const response = await request.post(path, { data });
+  if (!response.ok()) {
+    throw new Error(`${path} returned ${String(response.status())}`);
+  }
+}
+
+export async function start(request: APIRequestContext, claimId: string) {
+  await post(request, `/api/claims/${claimId}/start`);
+}
+
+export async function decide(
+  request: APIRequestContext,
+  claimId: string,
+  decision: { decision: string; payout: number },
+) {
+  await post(request, `/api/claims/${claimId}/decision`, {
+    ...decision,
+    reason: `The ${decision.decision} reason for ${claimId}.`,
+    policy_section: "Section 3, Trip Delay",
+  });
+}
+
+export async function pay(
+  request: APIRequestContext,
+  claimId: string,
+  amount: number,
+) {
+  await post(request, `/api/claims/${claimId}/payment`, { amount });
+}
+
+export async function step(
+  request: APIRequestContext,
+  claimId: string,
+  text: string,
+) {
+  await post(request, `/api/claims/${claimId}/steps`, {
+    thread_id: "e2e",
+    kind: "message",
+    text,
+  });
+}
