@@ -227,16 +227,16 @@ Queue order is the order of `data/claims.json`, CLM-1001 first.
 
 **Success criteria**
 
-- [ ] `uv run -m backend.seed`, then `uv run -m agent` works all 25 claims in queue order and prints one line for each
-- [ ] The "Needs attention" list is empty. If it isn't, the instructions are fixed and those claims run again with `uv run -m agent <claim id>` until it is, and the fix is in the report
-- [ ] Afterwards, `GET /api/claims` shows no claim waiting or in progress
-- [ ] Every approval of $1,000.00 or less is paid; every approval over $1,000.00 is waiting for sign-off with no payment, or was signed off
-- [ ] Every decided claim has a reason of two or three sentences and a policy section, checked by a short `uv run` script over the API
-- [ ] The run's results are counted by decision and status, for the report
-- [ ] Playwright MCP: the queue shows the mix of statuses; the "Referred" filter lists the referrals; one claim is signed off in the browser and moves to Decided with its payment
-- [ ] `docs/STATUS.md` describes what's built, how to run it (`npm run dev`, `uv run -m backend.seed`, `uv run -m agent`, `uv run -m agent CLM-1001`, `npm run check`) and its known limits
-- [ ] `npm run check` passes, and the results are reported
-- [ ] Phase committed
+- [x] `uv run -m backend.seed`, then `uv run -m agent` works all 25 claims in queue order and prints one line for each
+- [x] The "Needs attention" list is empty. If it isn't, the instructions are fixed and those claims run again with `uv run -m agent <claim id>` until it is, and the fix is in the report
+- [x] Afterwards, `GET /api/claims` shows no claim waiting or in progress
+- [x] Every approval of $1,000.00 or less is paid; every approval over $1,000.00 is waiting for sign-off with no payment, or was signed off
+- [x] Every decided claim has a reason of two or three sentences and a policy section, checked by a short `uv run` script over the API
+- [x] The run's results are counted by decision and status, for the report
+- [x] Playwright MCP: the queue shows the mix of statuses; the "Referred" filter lists the referrals; one claim is signed off in the browser and moves to Decided with its payment
+- [x] `docs/STATUS.md` describes what's built, how to run it (`npm run dev`, `uv run -m backend.seed`, `uv run -m agent`, `uv run -m agent CLM-1001`, `npm run check`) and its known limits
+- [x] `npm run check` passes, and the results are reported
+- [x] Phase committed
 
 ## Not in the pilot
 
