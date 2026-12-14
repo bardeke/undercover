@@ -120,24 +120,24 @@ Queue order is the order of `data/claims.json`, CLM-1001 first.
 
 **Success criteria**
 
-- [ ] `start_claim` on CLM-1001 sets it `in_progress`; on a decided claim, or one waiting for sign-off, it returns 409
-- [ ] `record_step` adds a step, and `list_steps` returns the claim's steps oldest first, with thread id, kind, text and time
-- [ ] `record_decision` with decline or refer and payout 0 sets the claim `decided`
-- [ ] `record_decision` returns 422 for decline with a payout above 0, approve with payout 0, an empty reason, an empty policy section or a decision other than approve, decline or refer
-- [ ] `record_decision` approving CLM-1001 ($420.00 claimed) at $500.00 returns 422, saying the payout is more than the amount claimed, and records nothing
-- [ ] `record_decision` approving CLM-1011 (Baggage, Premium plan, $1,950.00 claimed) at $1,600.00 returns 422, saying the payout is over the $1,500.00 Baggage maximum; at $1,500.00 it's accepted
-- [ ] A test with a cancellation claim whose trip cost is below the plan's maximum refuses a payout over the trip cost
-- [ ] `record_decision` on a claim that isn't in progress, or already has a decision, returns 409
-- [ ] Approve at $420.00 leaves the claim `in_progress`; `pay_claim` for $400.00 returns 409 and pays nothing; `pay_claim` for $420.00 records the payment and sets the claim `decided`
-- [ ] Approve at exactly $1,000.00 pays without sign-off
-- [ ] Approve at $1,500.00 sets the claim `waiting_for_sign_off`; `pay_claim` for $1,500.00 returns 409 with "A payout over $1,000.00 needs a handler's sign-off", and the claim has no payment
-- [ ] `sign_off_claim` by HND-01 on that claim records Dana Whitfield and the time, pays $1,500.00 and sets the claim `decided`
-- [ ] `pay_claim` before any decision, or on a paid claim, returns 409; `sign_off_claim` on a claim not waiting for sign-off returns 409; an unknown handler returns 404
-- [ ] `start_claim` on a claim stuck in progress with an unpaid approval clears the approval and keeps the steps
-- [ ] `GET /api/handlers` returns the three handlers
-- [ ] The OpenAPI test passes for the new operations
-- [ ] `npm run check:python` passes, with coverage at 80% or more
-- [ ] `docs/STATUS.md` updated, phase committed
+- [x] `start_claim` on CLM-1001 sets it `in_progress`; on a decided claim, or one waiting for sign-off, it returns 409
+- [x] `record_step` adds a step, and `list_steps` returns the claim's steps oldest first, with thread id, kind, text and time
+- [x] `record_decision` with decline or refer and payout 0 sets the claim `decided`
+- [x] `record_decision` returns 422 for decline with a payout above 0, approve with payout 0, an empty reason, an empty policy section or a decision other than approve, decline or refer
+- [x] `record_decision` approving CLM-1001 ($420.00 claimed) at $500.00 returns 422, saying the payout is more than the amount claimed, and records nothing
+- [x] `record_decision` approving CLM-1011 (Baggage, Premium plan, $1,950.00 claimed) at $1,600.00 returns 422, saying the payout is over the $1,500.00 Baggage maximum; at $1,500.00 it's accepted
+- [x] A test with a cancellation claim whose trip cost is below the plan's maximum refuses a payout over the trip cost
+- [x] `record_decision` on a claim that isn't in progress, or already has a decision, returns 409
+- [x] Approve at $420.00 leaves the claim `in_progress`; `pay_claim` for $400.00 returns 409 and pays nothing; `pay_claim` for $420.00 records the payment and sets the claim `decided`
+- [x] Approve at exactly $1,000.00 pays without sign-off
+- [x] Approve at $1,500.00 sets the claim `waiting_for_sign_off`; `pay_claim` for $1,500.00 returns 409 with "A payout over $1,000.00 needs a handler's sign-off", and the claim has no payment
+- [x] `sign_off_claim` by HND-01 on that claim records Dana Whitfield and the time, pays $1,500.00 and sets the claim `decided`
+- [x] `pay_claim` before any decision, or on a paid claim, returns 409; `sign_off_claim` on a claim not waiting for sign-off returns 409; an unknown handler returns 404
+- [x] `start_claim` on a claim stuck in progress with an unpaid approval clears the approval and keeps the steps
+- [x] `GET /api/handlers` returns the three handlers
+- [x] The OpenAPI test passes for the new operations
+- [x] `npm run check:python` passes, with coverage at 80% or more
+- [x] `docs/STATUS.md` updated, phase committed
 
 ## Phase 3: The UnderCover Agent
 

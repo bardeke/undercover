@@ -4,6 +4,7 @@ import json
 import sqlite3
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, HTTPException
@@ -15,14 +16,45 @@ from backend.models import (
     ClaimHistory,
     ClaimSummary,
     Decision,
+    Handler,
+    NewDecision,
+    NewPayment,
+    NewSignOff,
+    NewStep,
     Payment,
     Plan,
     Policy,
     SignOff,
+    Status,
+    Step,
     Text,
     Trip,
 )
 from backend.seed import DATA, seed
+
+APPROVAL_LIMIT: float = json.loads((DATA / "company.json").read_text(encoding="utf-8"))[
+    "payout_approval_limit"
+]
+BENEFIT_MAXIMUM = {
+    "trip_cancellation": "trip_cancellation_max",
+    "trip_interruption": "trip_cancellation_max",
+    "trip_delay": "trip_delay_max",
+    "baggage_delay": "baggage_delay_max",
+    "baggage": "baggage_max",
+    "passport": "passport_max",
+    "emergency_medical": "emergency_medical_max",
+}
+CAPPED_BY_TRIP_COST = {"trip_cancellation", "trip_interruption"}
+
+
+def money(amount: float) -> str:
+    """Format an amount in US dollars, such as $1,250.00."""
+    return f"${amount:,.2f}"
+
+
+def now() -> str:
+    """Return the time now in UTC, to the second."""
+    return datetime.now(UTC).isoformat(timespec="seconds")
 
 
 @asynccontextmanager
@@ -157,3 +189,178 @@ def get_claim_history(customer_id: str, connection: Database) -> ClaimHistory:
 def get_policy_wording() -> Text:
     """Get the policy wording, in Markdown."""
     return Text(markdown=(DATA / "policy_wording.md").read_text(encoding="utf-8"))
+
+
+@app.get("/api/handlers", operation_id="list_handlers")
+def list_handlers(connection: Database) -> list[Handler]:
+    """List the claims handlers."""
+    rows = connection.execute(
+        "SELECT handler_id, name, role, can_approve_over_limit FROM handlers"
+        " ORDER BY handler_id"
+    ).fetchall()
+    return [Handler(**dict(row)) for row in rows]
+
+
+@app.post("/api/claims/{claim_id}/start", operation_id="start_claim")
+def start_claim(claim_id: str, connection: Database) -> Claim:
+    """Mark a claim in progress, clearing any decision that hasn't been paid."""
+    claim = find_claim(connection, claim_id)
+    if claim.status not in ("waiting", "in_progress"):
+        raise HTTPException(409, f"{claim_id} is {describe(claim.status)}")
+    with connection:
+        connection.execute(
+            "UPDATE claims SET status = 'in_progress', decision = NULL, payout = NULL,"
+            " reason = NULL, policy_section = NULL, decided_at = NULL"
+            " WHERE claim_id = ?",
+            (claim_id,),
+        )
+    return find_claim(connection, claim_id)
+
+
+@app.get("/api/claims/{claim_id}/steps", operation_id="list_steps")
+def list_steps(claim_id: str, connection: Database) -> list[Step]:
+    """List the agent's steps on a claim, oldest first."""
+    find_claim(connection, claim_id)
+    rows = connection.execute(
+        "SELECT * FROM steps WHERE claim_id = ? ORDER BY step_id", (claim_id,)
+    ).fetchall()
+    return [Step(**dict(row)) for row in rows]
+
+
+@app.post("/api/claims/{claim_id}/steps", operation_id="record_step")
+def record_step(claim_id: str, step: NewStep, connection: Database) -> Step:
+    """Add one step to the record of the agent's work on a claim."""
+    find_claim(connection, claim_id)
+    with connection:
+        row = connection.execute(
+            "INSERT INTO steps (claim_id, thread_id, kind, text, created_at)"
+            " VALUES (?, ?, ?, ?, ?) RETURNING *",
+            (claim_id, step.thread_id, step.kind, step.text, now()),
+        ).fetchone()
+    return Step(**dict(row))
+
+
+@app.post("/api/claims/{claim_id}/decision", operation_id="record_decision")
+def record_decision(
+    claim_id: str, decision: NewDecision, connection: Database
+) -> Claim:
+    """Approve, decline or refer a claim in progress, with the payout and the reason."""
+    claim = find_claim(connection, claim_id)
+    if claim.status != "in_progress":
+        raise HTTPException(409, f"{claim_id} is {describe(claim.status)}")
+    if claim.decision is not None:
+        raise HTTPException(409, f"{claim_id} already has a decision")
+    if decision.payout > claim.amount_claimed:
+        raise HTTPException(
+            422,
+            f"The payout of {money(decision.payout)} is more than the"
+            f" {money(claim.amount_claimed)} claimed",
+        )
+    cap, source = payout_cap(connection, claim)
+    if decision.payout > cap:
+        raise HTTPException(
+            422,
+            f"The payout of {money(decision.payout)} is over {money(cap)}, {source}",
+        )
+    with connection:
+        connection.execute(
+            "UPDATE claims SET status = ?, decision = ?, payout = ?, reason = ?,"
+            " policy_section = ?, decided_at = ? WHERE claim_id = ?",
+            (
+                status_after(decision),
+                decision.decision,
+                decision.payout,
+                decision.reason,
+                decision.policy_section,
+                now(),
+                claim_id,
+            ),
+        )
+    return find_claim(connection, claim_id)
+
+
+@app.post("/api/claims/{claim_id}/payment", operation_id="pay_claim")
+def pay_claim(claim_id: str, payment: NewPayment, connection: Database) -> Claim:
+    """Pay an approved claim its payout; over the limit, only after a sign-off."""
+    claim = find_claim(connection, claim_id)
+    refusal = payment_refusal(claim, payment.amount)
+    if refusal:
+        raise HTTPException(409, refusal)
+    with connection:
+        connection.execute(
+            "UPDATE claims SET status = 'decided', paid_amount = ?, paid_at = ?"
+            " WHERE claim_id = ?",
+            (payment.amount, now(), claim_id),
+        )
+    return find_claim(connection, claim_id)
+
+
+@app.post("/api/claims/{claim_id}/sign-off", operation_id="sign_off_claim")
+def sign_off_claim(claim_id: str, sign_off: NewSignOff, connection: Database) -> Claim:
+    """Sign off a payout over the limit as a handler, which pays it."""
+    claim = find_claim(connection, claim_id)
+    if claim.status != "waiting_for_sign_off":
+        raise HTTPException(409, f"{claim_id} isn't waiting for sign-off")
+    handler = connection.execute(
+        "SELECT * FROM handlers WHERE handler_id = ?", (sign_off.handler_id,)
+    ).fetchone()
+    if handler is None:
+        raise HTTPException(404, f"There is no handler {sign_off.handler_id}")
+    if not handler["can_approve_over_limit"]:
+        raise HTTPException(
+            403,
+            f"{handler['name']} can't sign off a payout over {money(APPROVAL_LIMIT)}",
+        )
+    signed_off_at = now()
+    with connection:
+        connection.execute(
+            "UPDATE claims SET status = 'decided', signed_off_by = ?,"
+            " signed_off_at = ?, paid_amount = payout, paid_at = ? WHERE claim_id = ?",
+            (sign_off.handler_id, signed_off_at, signed_off_at, claim_id),
+        )
+    return find_claim(connection, claim_id)
+
+
+def describe(status: Status) -> str:
+    """Name a status in a sentence, such as "waiting for sign-off"."""
+    return {
+        "waiting": "waiting",
+        "in_progress": "in progress",
+        "waiting_for_sign_off": "waiting for sign-off",
+        "decided": "already decided",
+    }[status]
+
+
+def payout_cap(connection: sqlite3.Connection, claim: Claim) -> tuple[float, str]:
+    """Return the most a claim's plan pays for its benefit, and what sets that cap."""
+    policy = get_policy(claim.policy_id, connection)
+    cap: float = getattr(policy.plan, BENEFIT_MAXIMUM[claim.claim_type])
+    if claim.claim_type in CAPPED_BY_TRIP_COST and policy.trip.trip_cost < cap:
+        return policy.trip.trip_cost, "the trip cost on the policy"
+    benefit = claim.claim_type.replace("_", " ")
+    return cap, f"the {benefit} maximum on the {policy.plan.name} plan"
+
+
+def status_after(decision: NewDecision) -> Status:
+    """Return a claim's status once a decision is recorded."""
+    if decision.decision != "approve":
+        return "decided"
+    if decision.payout > APPROVAL_LIMIT:
+        return "waiting_for_sign_off"
+    return "in_progress"
+
+
+def payment_refusal(claim: Claim, amount: float) -> str | None:
+    """Say why a claim can't be paid this amount, or return None when it can."""
+    if claim.decision is None or claim.decision.decision != "approve":
+        return f"{claim.claim_id} has no approval to pay"
+    if claim.payment is not None:
+        return f"{claim.claim_id} is already paid"
+    if claim.decision.payout > APPROVAL_LIMIT and claim.sign_off is None:
+        return f"A payout over {money(APPROVAL_LIMIT)} needs a handler's sign-off"
+    if amount != claim.decision.payout:
+        return (
+            "The payment must match the approved payout of"
+            f" {money(claim.decision.payout)}"
+        )
+    return None

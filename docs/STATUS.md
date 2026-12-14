@@ -1,10 +1,10 @@
 # Status
 
-The pilot is being built from `docs/PLAN.md`. Phase 1 of 6 is done.
+The pilot is being built from `docs/PLAN.md`. Phases 1 and 2 of 6 are done.
 
 ## Built
 
-- `backend/`: FastAPI on SQLite. The database is seeded from `data/` (claims, policies, customers, plans, add-ons and handlers; never `data/evals/` or `data/security/`). Read operations: `list_claims`, `get_claim`, `get_policy`, `get_claim_history` and `get_policy_wording`. A test checks that every operation has an `operation_id`, a one-line docstring and no optional inputs.
+- `backend/`: FastAPI on SQLite. The database is seeded from `data/` (claims, policies, customers, plans, add-ons and handlers; never `data/evals/` or `data/security/`). Read operations: `list_claims`, `get_claim`, `get_policy`, `get_claim_history`, `get_policy_wording` and `list_handlers`. The claim workflow: `start_claim`, `record_step`, `list_steps`, `record_decision`, `pay_claim` and `sign_off_claim`. The backend enforces the payment rule: a payout over $1,000.00 is paid only when a handler signs off, and a payment must match the approved payout. A decision's payout can't be more than the amount claimed or the benefit's maximum on the plan. A test checks that every operation has an `operation_id`, a one-line docstring and no optional inputs.
 - `agent/`: still the skeleton, `run(claim_id, thread_id)` with one tool that calls the health route
 - `dashboard/`: still the skeleton, one page that shows whether the backend is up
 - `e2e/`: one test of that page

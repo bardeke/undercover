@@ -1,11 +1,63 @@
 """The shapes of the API's requests and responses."""
 
-from typing import Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    Field,
+    StringConstraints,
+    model_validator,
+)
 
 Status = Literal["waiting", "in_progress", "waiting_for_sign_off", "decided"]
 DecisionKind = Literal["approve", "decline", "refer"]
+StepKind = Literal["tool_call", "tool_result", "message", "needs_attention"]
+Money = Annotated[float, Field(ge=0), AfterValidator(lambda amount: round(amount, 2))]
+Words = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+
+
+class NewStep(BaseModel):
+    thread_id: Words
+    kind: StepKind
+    text: str
+
+
+class Step(NewStep):
+    step_id: int
+    claim_id: str
+    created_at: str
+
+
+class NewDecision(BaseModel):
+    decision: DecisionKind
+    payout: Money
+    reason: Words
+    policy_section: Words
+
+    @model_validator(mode="after")
+    def payout_fits_decision(self) -> Self:
+        """Approve needs a payout above zero; decline and refer need zero."""
+        if self.decision == "approve" and self.payout == 0:
+            raise ValueError("An approval needs a payout above $0.00")
+        if self.decision != "approve" and self.payout != 0:
+            raise ValueError(f"A decision to {self.decision} needs a payout of 0")
+        return self
+
+
+class NewPayment(BaseModel):
+    amount: Annotated[Money, Field(gt=0)]
+
+
+class NewSignOff(BaseModel):
+    handler_id: str
+
+
+class Handler(BaseModel):
+    handler_id: str
+    name: str
+    role: str
+    can_approve_over_limit: bool
 
 
 class Item(BaseModel):
