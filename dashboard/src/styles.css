@@ -315,3 +315,111 @@ dd {
   color: var(--marigold-text);
   font-weight: 600;
 }
+
+.steps {
+  display: grid;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.steps li {
+  align-items: baseline;
+  display: grid;
+  gap: 0 0.75rem;
+  grid-template-columns: max-content 7.5rem minmax(0, 1fr);
+}
+
+.steps .when {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.steps .kind {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.steps .message .kind {
+  color: var(--green-text);
+}
+
+.steps .needs_attention {
+  background: var(--raspberry);
+  border-radius: 10px;
+  color: #ffffff;
+  padding: 0.4rem 0.6rem;
+}
+
+.steps .needs_attention .when,
+.steps .needs_attention .kind {
+  color: #ffffff;
+}
+
+.steps code {
+  overflow-wrap: anywhere;
+}
+
+.steps summary {
+  cursor: pointer;
+}
+
+.steps pre {
+  background: var(--page);
+  border-radius: 10px;
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  max-height: 24rem;
+  overflow: auto;
+  padding: 0.6rem 0.8rem;
+  white-space: pre-wrap;
+}
+
+.sign-off {
+  align-items: center;
+  background: var(--page);
+  border-radius: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding: 0.8rem 1rem;
+}
+
+.sign-off h3 {
+  margin: 0 0.5rem 0 0;
+  width: 100%;
+}
+
+.sign-off select,
+.sign-off button {
+  border: none;
+  border-radius: 8px;
+  font: inherit;
+  padding: 0.4rem 0.7rem;
+}
+
+.sign-off button {
+  background: var(--sea-green);
+  color: var(--midnight);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.sign-off button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.sign-off [role="alert"] {
+  color: var(--raspberry);
+  margin: 0;
+  width: 100%;
+}
+
+.instructions {
+  font-family: var(--sans);
+  margin: 0;
+  white-space: pre-wrap;
+}

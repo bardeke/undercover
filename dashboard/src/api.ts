@@ -101,10 +101,48 @@ export interface ClaimHistory {
   previous_claims: PreviousClaim[];
 }
 
+export interface Step {
+  step_id: number;
+  claim_id: string;
+  thread_id: string;
+  kind: StepKind;
+  text: string;
+  created_at: string;
+}
+
+export interface Handler {
+  handler_id: string;
+  name: string;
+  role: string;
+  can_approve_over_limit: boolean;
+}
+
+export interface Text {
+  markdown: string;
+}
+
 export async function getJson<T>(path: string): Promise<T> {
   const response = await fetch(path);
   if (!response.ok) {
     throw new Error(`${path} returned ${String(response.status)}`);
   }
   return (await response.json()) as T;
+}
+
+// Posts JSON; when the backend refuses, the error carries its reason.
+export async function postJson<T>(path: string, body: object): Promise<T> {
+  const response = await fetch(path, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = (await response.json()) as { detail?: unknown };
+  if (!response.ok) {
+    throw new Error(
+      typeof data.detail === "string"
+        ? data.detail
+        : `${path} returned ${String(response.status)}`,
+    );
+  }
+  return data as T;
 }

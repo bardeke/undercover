@@ -90,17 +90,20 @@ export const history: ClaimHistory = {
   ],
 };
 
-// Stubs fetch with a response for each path; any other path is a 404.
+function respond(body: unknown): Response {
+  if (body instanceof Response) return body;
+  if (body === undefined) return new Response("{}", { status: 404 });
+  return Response.json(body);
+}
+
+// Stubs fetch with a body, or a whole Response, for each path; any other
+// path is a 404.
 export function stubApi(routes: Record<string, unknown>) {
   const fetchMock = vi.fn(
     (input: string | URL | Request, init?: RequestInit) => {
       const path = input instanceof Request ? input.url : input.toString();
-      const body: unknown =
-        routes[`${init?.method ?? "GET"} ${path}`] ?? routes[path];
       return Promise.resolve(
-        body === undefined
-          ? new Response("{}", { status: 404 })
-          : Response.json(body),
+        respond(routes[`${init?.method ?? "GET"} ${path}`] ?? routes[path]),
       );
     },
   );

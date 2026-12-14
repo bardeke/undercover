@@ -3,6 +3,8 @@ import type { Claim } from "./api";
 import { StatusBadge } from "./Badges";
 import { ClaimDetails, HistoryPanel, PolicyPanel } from "./ClaimRecords";
 import { DECISION_LABELS, day, moment, money, words } from "./format";
+import { SignOffForm } from "./SignOffForm";
+import { StepsPanel } from "./StepsPanel";
 import { POLL_MS, useApi } from "./useApi";
 
 function PaymentLine({ claim }: Readonly<{ claim: Claim }>) {
@@ -23,7 +25,12 @@ function PaymentLine({ claim }: Readonly<{ claim: Claim }>) {
   return <p className="notice">Not paid.</p>;
 }
 
-function DecisionPanel({ claim }: Readonly<{ claim: Claim }>) {
+interface DecisionProps {
+  claim: Claim;
+  onChange: () => void;
+}
+
+function DecisionPanel({ claim, onChange }: Readonly<DecisionProps>) {
   const { decision } = claim;
   if (!decision) {
     return (
@@ -54,16 +61,20 @@ function DecisionPanel({ claim }: Readonly<{ claim: Claim }>) {
         <dd>{moment(decision.decided_at)}</dd>
       </dl>
       {decision.decision === "approve" && <PaymentLine claim={claim} />}
+      {claim.status === "waiting_for_sign_off" && (
+        <SignOffForm claimId={claim.claim_id} onSignedOff={onChange} />
+      )}
     </section>
   );
 }
 
 export function ClaimPage() {
   const { claimId = "" } = useParams();
-  const { data: claim, failed } = useApi<Claim>(
-    `/api/claims/${claimId}`,
-    POLL_MS,
-  );
+  const {
+    data: claim,
+    failed,
+    reload,
+  } = useApi<Claim>(`/api/claims/${claimId}`, POLL_MS);
   if (!claim) {
     return <p>{failed ? `Can't load ${claimId}.` : "Loading the claim."}</p>;
   }
@@ -84,7 +95,8 @@ export function ClaimPage() {
       </div>
       <div className="claim-grid">
         <div>
-          <DecisionPanel claim={claim} />
+          <DecisionPanel claim={claim} onChange={reload} />
+          <StepsPanel claimId={claim.claim_id} />
           <ClaimDetails claim={claim} />
         </div>
         <div>

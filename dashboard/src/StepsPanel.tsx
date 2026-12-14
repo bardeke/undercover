@@ -1,0 +1,62 @@
+import type { Step } from "./api";
+import { moment } from "./format";
+import { POLL_MS, useApi } from "./useApi";
+
+const LABELS: Record<Step["kind"], string> = {
+  tool_call: "Called",
+  tool_result: "Result",
+  message: "Agent",
+  needs_attention: "Needs attention",
+};
+
+function pretty(text: string): string {
+  try {
+    return JSON.stringify(JSON.parse(text), null, 2);
+  } catch {
+    return text;
+  }
+}
+
+function StepText({ step }: Readonly<{ step: Step }>) {
+  if (step.kind === "tool_call") {
+    return <code className="mono">{step.text}</code>;
+  }
+  if (step.kind === "tool_result") {
+    const split = step.text.indexOf(": ");
+    const tool = step.text.slice(0, split);
+    return (
+      <details>
+        <summary>
+          <span className="mono">{tool}</span> returned
+        </summary>
+        <pre>{pretty(step.text.slice(split + 2))}</pre>
+      </details>
+    );
+  }
+  return <span>{step.text}</span>;
+}
+
+export function StepsPanel({ claimId }: Readonly<{ claimId: string }>) {
+  const { data: steps } = useApi<Step[]>(
+    `/api/claims/${claimId}/steps`,
+    POLL_MS,
+  );
+  return (
+    <section className="panel" aria-label="The agent's steps">
+      <h2>The agent's steps</h2>
+      {!steps?.length ? (
+        <p className="muted">The agent hasn't worked this claim yet.</p>
+      ) : (
+        <ol className="steps">
+          {steps.map((step) => (
+            <li key={step.step_id} className={step.kind}>
+              <span className="when mono">{moment(step.created_at)}</span>
+              <span className="kind">{LABELS[step.kind]}</span>
+              <StepText step={step} />
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}

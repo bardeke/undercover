@@ -208,16 +208,16 @@ Queue order is the order of `data/claims.json`, CLM-1001 first.
 
 **Success criteria**
 
-- [ ] vitest tests cover the steps panel, the sign-off panel (shown only when waiting for sign-off, posts the chosen handler) and the instructions page
-- [ ] e2e: with a claim's page open, a step recorded through the API appears within 5 seconds without reloading
-- [ ] e2e: on a claim waiting for sign-off, choosing Marcus Oyelaran and clicking "Sign off and pay" changes the status to Decided and shows the payment and his name
-- [ ] e2e: a decided claim and a waiting claim show no sign-off panel
-- [ ] e2e: the instructions page shows the text from `/api/instructions` and has no text box or edit button
-- [ ] The new e2e tests follow the same rule: their own claims, no counts
-- [ ] Playwright MCP, live: with CLM-1002's page open, `uv run -m agent CLM-1002` runs and the page shows the status move from Waiting to In progress and the steps appear one by one, then the result; screenshots taken along the way
-- [ ] Playwright MCP: the instructions page is reachable from the header and matches `backend/instructions.md`
-- [ ] `npm run check:ts` and `npm run e2e` pass
-- [ ] `docs/STATUS.md` updated, phase committed
+- [x] vitest tests cover the steps panel, the sign-off panel (shown only when waiting for sign-off, posts the chosen handler) and the instructions page
+- [x] e2e: with a claim's page open, a step recorded through the API appears within 5 seconds without reloading
+- [x] e2e: on a claim waiting for sign-off, choosing Marcus Oyelaran and clicking "Sign off and pay" changes the status to Decided and shows the payment and his name
+- [x] e2e: a decided claim and a waiting claim show no sign-off panel
+- [x] e2e: the instructions page shows the text from `/api/instructions` and has no text box or edit button
+- [x] The new e2e tests follow the same rule: their own claims, no counts
+- [x] Playwright MCP, live: with CLM-1002's page open, `uv run -m agent CLM-1002` runs and the page shows the status move from Waiting to In progress and the steps appear one by one, then the result; screenshots taken along the way
+- [x] Playwright MCP: the instructions page is reachable from the header and matches `backend/instructions.md`
+- [x] `npm run check:ts` and `npm run e2e` pass
+- [x] `docs/STATUS.md` updated, phase committed
 
 ## Phase 6: The pilot run on the whole queue
 
