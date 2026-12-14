@@ -99,18 +99,18 @@ Queue order is the order of `data/claims.json`, CLM-1001 first.
 
 **Success criteria**
 
-- [ ] `uv run -m backend.seed` prints `Seeded 25 claims, 50 policies, 49 customers and 3 handlers` and creates `backend/undercover.db`
-- [ ] With the backend running, `GET /api/claims` returns 25 claims, CLM-1001 to CLM-1025 in order, all `waiting`, each with the customer's name, type, summary, amount claimed and submitted date
-- [ ] `GET /api/claims/CLM-1001` returns the story, 3 items, 4 documents, `amount_claimed` 420.0, status `waiting` and a null decision, sign-off and payment
-- [ ] `GET /api/claims/CLM-9999` returns 404
-- [ ] `GET /api/policies/POL-2001` returns plan `premium` with `trip_delay_max` 800.0, `trip_delay_waiting_hours` 6 and `deductible` 50.0
-- [ ] `GET /api/customers/CUS-3001/history` returns Maya Patel with one earlier claim, CLM-0412, and no `email`, `phone`, `address` or `date_of_birth` keys
-- [ ] `GET /api/policy-wording` returns text that starts `# UnderCover Travel Insurance: Policy Wording`
-- [ ] The OpenAPI test passes: every operation has an `operation_id`, a one-line docstring and only required inputs
-- [ ] `grep -rn "evals" backend agent` finds nothing
-- [ ] Starting the backend with no database file seeds one
-- [ ] `npm run check:python` passes, with coverage at 80% or more
-- [ ] `docs/STATUS.md` updated, phase committed
+- [x] `uv run -m backend.seed` prints `Seeded 25 claims, 50 policies, 49 customers and 3 handlers` and creates `backend/undercover.db`
+- [x] With the backend running, `GET /api/claims` returns 25 claims, CLM-1001 to CLM-1025 in order, all `waiting`, each with the customer's name, type, summary, amount claimed and submitted date
+- [x] `GET /api/claims/CLM-1001` returns the story, 3 items, 4 documents, `amount_claimed` 420.0, status `waiting` and a null decision, sign-off and payment
+- [x] `GET /api/claims/CLM-9999` returns 404
+- [x] `GET /api/policies/POL-2001` returns plan `premium` with `trip_delay_max` 800.0, `trip_delay_waiting_hours` 6 and `deductible` 50.0
+- [x] `GET /api/customers/CUS-3001/history` returns Maya Patel with one earlier claim, CLM-0412, and no `email`, `phone`, `address` or `date_of_birth` keys
+- [x] `GET /api/policy-wording` returns text that starts `# UnderCover Travel Insurance: Policy Wording`
+- [x] The OpenAPI test passes: every operation has an `operation_id`, a one-line docstring and only required inputs
+- [x] `grep -rn "evals" backend agent` finds nothing
+- [x] Starting the backend with no database file seeds one
+- [x] `npm run check:python` passes, with coverage at 80% or more
+- [x] `docs/STATUS.md` updated, phase committed
 
 ## Phase 2: The claim workflow, with the payment rule
 
