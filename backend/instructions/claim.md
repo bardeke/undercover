@@ -26,7 +26,7 @@ A claim may already have a decision from an earlier try that didn't finish. Don'
 
 ## Deciding
 
-Approve, decline or refer as the manual's section on the three decisions explains. Refer only for the reasons it gives, and say in the reason what is needed and who should look at it.
+Approve, decline or refer as the manual's section on the three decisions explains. Refer only for the reasons it gives.
 
 ## The payout
 
@@ -34,7 +34,7 @@ When you approve, work out the payout as the wording's section on how payments a
 
 ## Recording the decision
 
-Record the decision with `record_decision`, with the payout, the reason and the section of the policy wording it rests on, such as "Section 5, Baggage and Personal Effects". Give the reason in two or three plain sentences, and for an approval include how you worked out the payout. If the decision is refused, read why, correct it and record it again.
+Record the decision with `record_decision`, with the payout, the reason and the section of the policy wording it rests on, such as "Section 5, Baggage and Personal Effects". Give the reason in two or three plain sentences, never more. For an approval, they include how you worked out the payout; for a referral, what is needed and who should look at it. If the decision is refused, read why, correct it and record it again.
 
 When you approve, pay the claim with `pay_claim` for exactly the payout you approved. A payout over $1,000 needs a handler's sign-off, so its payment is refused and the claim waits for a handler. That is expected, and you don't need to try again.
 

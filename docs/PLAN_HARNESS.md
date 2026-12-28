@@ -285,14 +285,14 @@ The document ids are `policy_wording` and `claims_manual`. A step's kind is now 
 
 **Success criteria**
 
-- [ ] `uv run -m backend.seed`, then, with the queue page open in the Playwright MCP browser, `uv run -m agent --cap 5` works five claims on its own. Screenshots show the to-do list filling in and being ticked off
-- [ ] Each of the five claims' pages shows its steps and "What the agent read"; the other 20 claims stay waiting, with no steps
-- [ ] Every approval of $1,000.00 or less is paid, and every approval over $1,000.00 waits for sign-off; no claim is in progress
-- [ ] Every decided claim has a reason of two or three sentences and a policy section, checked by a short `uv run` script over the API
-- [ ] The results are counted for the report, with the cost and time of the run and the sections each claim read
-- [ ] `docs/SPEC.md`, `docs/TECH_STACK.md` and `docs/STATUS.md` describe the product as it now is. STATUS covers the commands (`uv run -m agent`, `--cap 5`, `CLM-1001`) and the known limits
-- [ ] `npm run check` passes, and the results are reported
-- [ ] Phase committed
+- [x] `uv run -m backend.seed`, then, with the queue page open in the Playwright MCP browser, `uv run -m agent --cap 5` works five claims on its own. Screenshots show the to-do list filling in and being ticked off
+- [x] Each of the five claims' pages shows its steps and "What the agent read"; the other 20 claims stay waiting, with no steps
+- [x] Every approval of $1,000.00 or less is paid, and every approval over $1,000.00 waits for sign-off; no claim is in progress
+- [x] Every decided claim has a reason of two or three sentences and a policy section, checked by a short `uv run` script over the API
+- [x] The results are counted for the report, with the cost and time of the run and the sections each claim read
+- [x] `docs/SPEC.md`, `docs/TECH_STACK.md` and `docs/STATUS.md` describe the product as it now is. STATUS covers the commands (`uv run -m agent`, `--cap 5`, `CLM-1001`) and the known limits
+- [x] `npm run check` passes, and the results are reported
+- [x] Phase committed
 
 ## Not in this build
 

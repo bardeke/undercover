@@ -1,6 +1,6 @@
 # Status
 
-The claims pilot is built, from `docs/PLAN.md`. The agent's harness is being built from `docs/PLAN_HARNESS.md`: phases 1 to 4 of 5 are done.
+The claims pilot is built, from `docs/PLAN.md`, and the agent's harness, from `docs/PLAN_HARNESS.md`: all five phases of each are done.
 
 ## Built
 
@@ -33,7 +33,15 @@ The claims pilot is built, from `docs/PLAN.md`. The agent's harness is being bui
 
 On December 28, 2026, after reseeding, `deepseek/deepseek-v4.1-flash` worked CLM-1020 (sunglasses taken by a monkey) in 18 seconds. It read the claims manual's sections 4, 2, 7, 5, 6 and 9 and the wording's sections 5, 10, 9 and 12. It found section 7 by searching for "monkey", and approved $240.00 under the manual's note on wild animals, with no police report needed, and paid it.
 
-After reseeding, `uv run -m agent --cap 5` worked five claims on its own in 2 minutes 10 seconds: CLM-1001 approved and paid $420.00, CLM-1008 and CLM-1011 approved for $2,240.00 and $1,150.00 and waiting for sign-off, CLM-1018 referred and CLM-1010 declined. Every to-do item ended done, and the other 20 claims stayed waiting.
+After reseeding, `uv run -m agent --cap 5` worked five claims on its own in 2 minutes 10 seconds: CLM-1001 approved and paid $420.00, CLM-1008 and CLM-1011 approved for $2,240.00 and $1,150.00 and waiting for sign-off, CLM-1018 referred and CLM-1010 declined. Every to-do item ended done, and the other 20 claims stayed waiting. Its summary came back in Markdown, so the queue instructions now ask for plain sentences.
+
+The trial took three capped runs of five claims, each after reseeding, $0.0565 in all on OpenRouter. The dashboard showed the to-do list filling in and being ticked off, and each claim's steps and the sections it read, while the other 20 claims stayed waiting with no steps. Each run fixed something in the instructions, made from the wording and the manual:
+
+- Run 1 (1 minute 45 seconds, $0.0172): the same five claims as above and the same decisions, with a plain summary. CLM-1018's referral reason ran to four sentences, so the claim instructions now fit a referral's request into two or three.
+- Run 2 (1 minute 22 seconds, $0.0174): CLM-1001 to CLM-1005 in queue order, four approved and paid ($420.00, $580.00, $186.00 and $243.00) and CLM-1003 approved for $3,750.00 and waiting for sign-off. The queue agent added a to-do item marking the 20 claims past the cap "left for a handler", so the queue instructions now keep that status for a claim that failed twice and leave claims past the cap off the list.
+- Run 3 (1 minute 55 seconds, $0.0219): CLM-1001, CLM-1008, CLM-1011, CLM-1018 and CLM-1010 again, with the same decisions as the first capped run. Every reason was two or three sentences with a policy section, every approval of $1,000.00 or less was paid and every one over it waited for sign-off, no claim was in progress, and every to-do item ended done.
+
+The claim agent read 10 to 14 sections for each claim, and 35 to 74 steps. The decisions haven't been scored against the handlers' decisions in `data/evals/`.
 
 ## The pilot's first run of the whole queue
 
@@ -41,7 +49,11 @@ On December 14, 2026, `openai/gpt-6-luna` worked all 25 claims in 2 minutes 12 s
 
 ## Known limits
 
-- Sections are read whole: section 7 of the manual covers a dozen topics. Search matches words, not meanings.
+- Sections are read whole: section 7 of the manual covers a dozen topics. Search matches words, not meanings: a search for "baboon" finds nothing.
+- The claim agent reads widely, 10 to 14 of the 26 sections for each claim, which keeps it thorough but costs tokens.
+- The to-do list is only as current as the queue agent keeps it; the claims' statuses are the record.
+- The queue agent's context grows by a report line and a fresh copy of the to-do list for each claim: fine for 25 claims, but it would need trimming for hundreds.
+- One run works the queue at a time. Starting a run fails any claim another run has in progress.
 - The payout bounds catch impossible payouts, not wrong ones: a payout under the amount claimed and the benefit's maximum can still be worked out wrongly.
 - A referral needs a handler, but nothing assigns it to one; the "Referred" filter is how the team finds them.
 - A handler can't refuse a sign-off or change the agent's decision. This waits on the head of claims operations (see `docs/PLAN.md`).

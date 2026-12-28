@@ -15,6 +15,8 @@ We want an AI agent, the UnderCover Agent, to work the queue the way a handler d
 - work out the payout when it approves
 - explain the decision in two or three sentences, along with the relevant section of the policy
 
+One run of the agent works the whole queue, choosing the order itself, and finishes with a short summary for the handlers. For trials, a run can be capped at a number of claims, and the rest stay waiting. A claim that fails partway goes back in the queue to be tried again, and a claim that fails twice is left for a handler.
+
 Our goal is to handle claims straight through, as accurately as our handlers do.
 
 ## What the team needs to see
