@@ -1,10 +1,16 @@
-"""How a try at a claim ended, in words."""
+"""How a try at a claim, and a run of the queue, ended, in words."""
 
 from typing import Any
 
 from agent.api import Status
 
 DONE = {"decline": "declined", "refer": "referred"}
+TALLY = {
+    Status.DECIDED: "decided",
+    Status.WAITING_FOR_SIGN_OFF: "waiting for sign-off",
+    Status.LEFT_FOR_HANDLER: "left for a handler",
+    Status.WAITING: "back in the queue",
+}
 
 
 def money(amount: float) -> str:
@@ -24,6 +30,11 @@ def not_started(claim_id: str, reason: str) -> str:
     return f"{claim_id} wasn't started: {reason}"
 
 
+def capped(claim_id: str, cap: int | None) -> str:
+    """Say in one line that the run's cap keeps a claim waiting."""
+    return f"{claim_id} wasn't started: the run's cap of {cap} claims is reached"
+
+
 def line(claim: dict[str, Any], reason: str | None) -> str:
     """Say in one line how a try at a claim ended."""
     claim_id, status, decision = claim["claim_id"], claim["status"], claim["decision"]
@@ -37,3 +48,19 @@ def line(claim: dict[str, Any], reason: str | None) -> str:
     if decision["decision"] == "approve":
         return f"{claim_id}: approved, {money(claim['payment']['amount'])} paid"
     return f"{claim_id}: {DONE[decision['decision']]}"
+
+
+def tally(claims: list[dict[str, Any]], taken: set[str]) -> str:
+    """Count how the claims a run took ended, and how many are still waiting."""
+    worked = [claim for claim in claims if claim["claim_id"] in taken]
+    counts = [
+        f"{sum(claim['status'] == status for claim in worked)} {label}"
+        for status, label in TALLY.items()
+        if any(claim["status"] == status for claim in worked)
+    ]
+    waiting = sum(claim["status"] == Status.WAITING for claim in claims)
+    plural = "claim" if len(worked) == 1 else "claims"
+    return (
+        f"Worked {len(worked)} {plural}: {', '.join(counts) or 'none finished'}."
+        f" {waiting} still waiting."
+    )

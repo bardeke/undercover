@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 
 from backend import db, seed
-from backend.instructions import INSTRUCTIONS
+from backend.instructions import FOLDER
 from backend.main import app
 from backend.tests import calls
 
@@ -133,6 +133,10 @@ def test_get_claim_history_not_found(client):
 
 
 def test_get_instructions(client):
-    instructions = calls.get_instructions(client).json()["markdown"]
-    assert instructions == INSTRUCTIONS.read_text(encoding="utf-8")
-    assert instructions.startswith("# The UnderCover Agent")
+    instructions = calls.get_instructions(client).json()
+    assert instructions == {
+        "queue": (FOLDER / "queue.md").read_text(encoding="utf-8"),
+        "claim": (FOLDER / "claim.md").read_text(encoding="utf-8"),
+    }
+    assert instructions["queue"].startswith("# Running the queue")
+    assert instructions["claim"].startswith("# Working a claim")

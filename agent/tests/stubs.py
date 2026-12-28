@@ -54,3 +54,16 @@ def decide(claim_id, decision, payout):
 
 def say(text):
     return AIMessage(content=text)
+
+
+def plan(*items):
+    """The queue agent writing its whole to-do list: (text, status) pairs."""
+    return call(
+        "write_todos",
+        todos=[{"text": text, "status": status} for text, status in items],
+    )
+
+
+def claim_models(scripts):
+    """Give each try at a claim the next stub model scripted for that claim."""
+    return lambda claim_id: scripts[claim_id].pop(0)

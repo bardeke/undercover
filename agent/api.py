@@ -120,3 +120,15 @@ def fail_claim(claim_id: str, thread_id: str, reason: str) -> Any:
         f"/claims/{claim_id}/failure",
         {"thread_id": thread_id, "reason": reason},
     )
+
+
+def start_run(cap: int | None) -> Any:
+    return call("POST", "/runs", {"cap": cap})
+
+
+def write_todos(run_id: int, todos: list[dict[str, str]]) -> Any:
+    return call("PUT", f"/runs/{run_id}/todos", {"todos": todos})
+
+
+def finish_run(run_id: int, summary: str) -> Any:
+    return call("POST", f"/runs/{run_id}/finish", {"summary": summary})

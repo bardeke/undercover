@@ -92,8 +92,10 @@ test("the instructions page is read only", async ({ page, request }) => {
   await page.goto(QUEUE_PAGE);
   await page.getByRole("link", { name: "Instructions" }).click();
   await expect(page).toHaveURL(new RegExp(`${INSTRUCTIONS_PAGE}$`));
-  const panel = page.getByRole("region", { name: "Instructions" });
-  await expect(panel).toHaveText(instructions.markdown);
+  const queue = page.getByRole("region", { name: "Running the queue" });
+  await expect(queue.locator("pre")).toHaveText(instructions.queue);
+  const claim = page.getByRole("region", { name: "Working a claim" });
+  await expect(claim.locator("pre")).toHaveText(instructions.claim);
   await expect(page.getByRole("textbox")).toHaveCount(0);
   await expect(page.getByRole("button")).toHaveCount(0);
 });

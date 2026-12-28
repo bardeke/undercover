@@ -28,7 +28,7 @@ def decide(claim_try: ClaimTry, llm: BaseChatModel | None) -> None:
     agent = create_agent(
         llm or model(),
         tools=TOOLS,
-        system_prompt=api.get_instructions()["markdown"],
+        system_prompt=api.get_instructions()["claim"],
         middleware=middleware,
         context_schema=ClaimTry,
     )

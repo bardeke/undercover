@@ -265,5 +265,6 @@ class Contents(BaseModel):
     sections: list[SectionTitle]
 
 
-class Text(BaseModel):
-    markdown: str
+class Instructions(BaseModel):
+    queue: str
+    claim: str

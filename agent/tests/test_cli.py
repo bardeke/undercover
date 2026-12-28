@@ -1,21 +1,23 @@
 import importlib
 
-from agent import api, claim_agent
+import pytest
+
+from agent import api, claim_agent, queue_agent
+from agent.context import QueueRun
 
 cli = importlib.import_module("agent.__main__")
 
 
-def worked(monkeypatch, queue, tries):
-    """Stub the backend and the claim agent: each claim's tries end as scripted."""
+def worked(monkeypatch, tries):
+    """Stub the claim agent and the backend: each claim's tries end as scripted."""
     done = []
-    statuses = {claim["claim_id"]: claim["status"] for claim in queue}
+    statuses = {}
 
     def work(claim_id):
         done.append(claim_id)
         line, statuses[claim_id] = tries[claim_id].pop(0)
         return line
 
-    monkeypatch.setattr(api, "list_claims", lambda: queue)
     monkeypatch.setattr(
         api, "get_claim", lambda claim_id: {"status": statuses[claim_id]}
     )
@@ -23,20 +25,43 @@ def worked(monkeypatch, queue, tries):
     return done
 
 
-def test_works_every_waiting_claim_in_queue_order(monkeypatch, capsys):
-    queue = [
-        {"claim_id": "CLM-1001", "status": "waiting"},
-        {"claim_id": "CLM-1002", "status": "decided"},
-        {"claim_id": "CLM-1003", "status": "waiting"},
-    ]
-    tries = {
-        "CLM-1001": [("CLM-1001: declined", "decided")],
-        "CLM-1003": [("CLM-1003: referred", "decided")],
-    }
-    done = worked(monkeypatch, queue, tries)
+def queued(monkeypatch):
+    """Stub the queue agent: record each run's cap, and report two claims."""
+    caps = []
+
+    def run_queue(cap, announce):
+        caps.append(cap)
+        announce("CLM-1001: declined")
+        run = QueueRun(run_id=1, cap=cap, announce=announce, taken={"CLM-1001"})
+        return run, {"summary": "One claim declined."}
+
+    monkeypatch.setattr(queue_agent, "run_queue", run_queue)
+    monkeypatch.setattr(
+        api,
+        "list_claims",
+        lambda: [
+            {"claim_id": "CLM-1001", "status": "decided"},
+            {"claim_id": "CLM-1002", "status": "waiting"},
+        ],
+    )
+    return caps
+
+
+def test_runs_the_queue_agent_on_the_whole_queue(monkeypatch, capsys):
+    caps = queued(monkeypatch)
     cli.main([])
-    assert done == ["CLM-1001", "CLM-1003"]
-    assert capsys.readouterr().out == "CLM-1001: declined\nCLM-1003: referred\n"
+    assert caps == [None]
+    assert capsys.readouterr().out == (
+        "CLM-1001: declined\n"
+        "\nSummary:\nOne claim declined.\n\n"
+        "Worked 1 claim: 1 decided. 1 still waiting.\n"
+    )
+
+
+def test_caps_a_run(monkeypatch):
+    caps = queued(monkeypatch)
+    cli.main(["--cap", "5"])
+    assert caps == [5]
 
 
 def test_a_named_claim_that_fails_is_tried_once_more(monkeypatch, capsys):
@@ -46,7 +71,7 @@ def test_a_named_claim_that_fails_is_tried_once_more(monkeypatch, capsys):
             ("CLM-1007: approved, $99.00 paid", "decided"),
         ]
     }
-    done = worked(monkeypatch, [{"claim_id": "CLM-1007", "status": "waiting"}], tries)
+    done = worked(monkeypatch, tries)
     cli.main(["CLM-1007"])
     assert done == ["CLM-1007", "CLM-1007"]
     assert capsys.readouterr().out == (
@@ -62,13 +87,12 @@ def test_a_named_claim_is_tried_at_most_twice(monkeypatch):
             ("CLM-1007: failed (…), back in the queue", "waiting"),
         ]
     }
-    done = worked(monkeypatch, [{"claim_id": "CLM-1007", "status": "waiting"}], tries)
+    done = worked(monkeypatch, tries)
     cli.main(["CLM-1007"])
     assert done == ["CLM-1007", "CLM-1007"]
 
 
-def test_says_when_no_claims_are_waiting(monkeypatch, capsys):
-    done = worked(monkeypatch, [{"claim_id": "CLM-1001", "status": "decided"}], {})
-    cli.main([])
-    assert done == []
-    assert capsys.readouterr().out == "No claims waiting.\n"
+def test_a_named_claim_and_a_cap_dont_go_together(monkeypatch):
+    queued(monkeypatch)
+    with pytest.raises(SystemExit):
+        cli.main(["CLM-1007", "--cap", "5"])

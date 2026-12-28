@@ -138,8 +138,9 @@ export interface Handler {
   can_approve_over_limit: boolean;
 }
 
-export interface Text {
-  markdown: string;
+export interface Instructions {
+  queue: string;
+  claim: string;
 }
 
 const BASE = "/api";
@@ -194,7 +195,7 @@ export function listHandlers(): Promise<Handler[]> {
   return getJson("/handlers");
 }
 
-export function getInstructions(): Promise<Text> {
+export function getInstructions(): Promise<Instructions> {
   return getJson("/instructions");
 }
 

@@ -19,3 +19,17 @@ def client(tmp_path, monkeypatch):
 def no_waiting(monkeypatch):
     """Retry at once, so that tests of retries run fast."""
     monkeypatch.setattr(recovery, "RETRY_DELAY", 0)
+
+
+@pytest.fixture(autouse=True)
+def no_model_and_no_dev_backend(monkeypatch):
+    """Fail a test that would call a real model or the dev backend.
+
+    Tests run on stub models, and on the backend the `client` fixture gives them.
+    """
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+
+    def unreachable():
+        raise RuntimeError("Tests use the client fixture, never the dev backend")
+
+    monkeypatch.setattr(api, "client", unreachable)

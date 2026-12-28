@@ -4,14 +4,19 @@ from pathlib import Path
 
 from fastapi import APIRouter
 
-from backend.models import Text
+from backend.models import Instructions
 
 router = APIRouter()
 
-INSTRUCTIONS = Path(__file__).parent / "instructions.md"
+FOLDER = Path(__file__).parent / "instructions"
+
+
+def read(name: str) -> str:
+    """Read one set of instructions, in Markdown."""
+    return (FOLDER / name).read_text(encoding="utf-8")
 
 
 @router.get("/instructions", operation_id="get_instructions")
-def get_instructions() -> Text:
-    """Get the agent's instructions, in Markdown."""
-    return Text(markdown=INSTRUCTIONS.read_text(encoding="utf-8"))
+def get_instructions() -> Instructions:
+    """Get the agent's instructions for running the queue and for working a claim."""
+    return Instructions(queue=read("queue.md"), claim=read("claim.md"))

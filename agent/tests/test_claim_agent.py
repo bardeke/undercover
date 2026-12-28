@@ -268,9 +268,9 @@ def test_a_claim_that_isnt_waiting_isnt_started(client):
 
 
 def test_the_instructions_come_from_the_backend(client, tmp_path, monkeypatch):
-    custom = tmp_path / "instructions.md"
-    custom.write_text("Custom instructions", encoding="utf-8")
-    monkeypatch.setattr(instructions, "INSTRUCTIONS", custom)
+    (tmp_path / "claim.md").write_text("Custom instructions", encoding="utf-8")
+    (tmp_path / "queue.md").write_text("Queue instructions", encoding="utf-8")
+    monkeypatch.setattr(instructions, "FOLDER", tmp_path)
     model = stub(say("Done."))
     claim_agent.work("CLM-1001", model)
     assert model.prompts[0][0].content == "Custom instructions"

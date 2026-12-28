@@ -252,30 +252,30 @@ The document ids are `policy_wording` and `claims_manual`. A step's kind is now 
 
 **Success criteria**
 
-- [ ] Stub test, a run capped at 2. The queue agent writes its to-do list, works CLM-1003 and then CLM-1001, ticks them off and finishes with a summary:
+- [x] Stub test, a run capped at 2. The queue agent writes its to-do list, works CLM-1003 and then CLM-1001, ticks them off and finishes with a summary:
   - the stored list and summary match what it wrote
   - both claims are decided, and each claim's steps carry their own thread id
   - the queue agent's last prompt holds the two report lines and none of the claims' tool results
-- [ ] Stub test: each claim agent's first prompt is its instructions and "Work claim …", and nothing from another claim
-- [ ] The cap: a stub that tries a third claim in a run capped at 2 is refused; that claim stays waiting with no steps, and so do the other claims
-- [ ] A failed claim doesn't stop the run: one claim's model fails on every call, the next claim is still decided, and the run finishes with a summary
-- [ ] A failed claim goes back in the queue and is tried again: it fails once, the queue agent works it again and it's decided, with 1 failure on record, and the cap counts it once
-- [ ] A claim that fails twice is left for a handler, the report says so, and the run carries on
-- [ ] The check for missed claims:
+- [x] Stub test: each claim agent's first prompt is its instructions and "Work claim …", and nothing from another claim
+- [x] The cap: a stub that tries a third claim in a run capped at 2 is refused; that claim stays waiting with no steps, and so do the other claims
+- [x] A failed claim doesn't stop the run: one claim's model fails on every call, the next claim is still decided, and the run finishes with a summary
+- [x] A failed claim goes back in the queue and is tried again: it fails once, the queue agent works it again and it's decided, with 1 failure on record, and the cap counts it once
+- [x] A claim that fails twice is left for a handler, the report says so, and the run carries on
+- [x] The check for missed claims:
   - in a run capped at 3, a stub that stops after 2 is sent back with a message naming the waiting claims; it works a third, and the run ends with 3 worked
   - a stub that ignores two reminders finishes anyway, and the count line shows the claims still waiting
   - no reminder is sent once the cap is reached
-- [ ] The queue agent failing after its retries finishes the run with "The run stopped", and no claim is in progress
-- [ ] A test changes both instruction files and checks that each agent's system prompt uses them
-- [ ] CLI tests: no arguments runs with no cap, `--cap 5` with cap 5, and a claim id works only that claim
-- [ ] vitest and e2e: the instructions page shows both sets, read only
-- [ ] Live, after `uv run -m backend.seed`, `uv run -m agent --cap 5`:
+- [x] The queue agent failing after its retries finishes the run with "The run stopped", and no claim is in progress
+- [x] A test changes both instruction files and checks that each agent's system prompt uses them
+- [x] CLI tests: no arguments runs with no cap, `--cap 5` with cap 5, and a claim id works only that claim
+- [x] vitest and e2e: the instructions page shows both sets, read only
+- [x] Live, after `uv run -m backend.seed`, `uv run -m agent --cap 5`:
   - works five claims on its own
   - prints a line for each try, a summary and the count line
   - `GET /api/runs/current` shows every item done or left for a handler
   - the other 20 claims stay waiting, and none is in progress
-- [ ] `npm run check:python`, `npm run check:ts` and `npm run e2e` pass
-- [ ] `docs/STATUS.md` updated, phase committed
+- [x] `npm run check:python`, `npm run check:ts` and `npm run e2e` pass
+- [x] `docs/STATUS.md` updated, phase committed
 
 ## Phase 5: The trial on five claims, and the final checks
 

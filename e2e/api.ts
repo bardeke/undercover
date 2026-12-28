@@ -27,7 +27,11 @@ export function getClaim<T>(request: APIRequestContext, claimId: string) {
 }
 
 export function getInstructions(request: APIRequestContext) {
-  return send<{ markdown: string }>(request, "GET", "/instructions");
+  return send<{ queue: string; claim: string }>(
+    request,
+    "GET",
+    "/instructions",
+  );
 }
 
 export function startClaim(request: APIRequestContext, claimId: string) {
