@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from "react";
-import { getJson } from "./api";
 
 export const POLL_MS = 2000;
 
@@ -10,41 +9,42 @@ interface Loaded<T> {
 }
 
 interface Result<T> {
-  path: string;
+  load?: () => Promise<T>;
   data?: T;
   failed: boolean;
 }
 
-// Loads a path once, or every `pollMs` when given. A null path waits.
-export function useApi<T>(path: string | null, pollMs?: number): Loaded<T> {
-  const [result, setResult] = useState<Result<T>>({ path: "", failed: false });
+// Loads once, or every `pollMs` when given. Pass a function that keeps its
+// identity, such as one from the api module or from useCallback: a new function
+// is a new thing to load.
+export function useApi<T>(load: () => Promise<T>, pollMs?: number): Loaded<T> {
+  const [result, setResult] = useState<Result<T>>({ failed: false });
   const [loads, setLoads] = useState(0);
 
   useEffect(() => {
-    if (path === null) return;
     let active = true;
-    const load = () => {
-      getJson<T>(path).then(
+    const fetchNow = () => {
+      load().then(
         (data) => {
-          if (active) setResult({ path, data, failed: false });
+          if (active) setResult({ load, data, failed: false });
         },
         () => {
-          if (active) setResult((last) => ({ ...last, path, failed: true }));
+          if (active) setResult((last) => ({ ...last, load, failed: true }));
         },
       );
     };
-    load();
-    const timer = pollMs ? setInterval(load, pollMs) : undefined;
+    fetchNow();
+    const timer = pollMs ? setInterval(fetchNow, pollMs) : undefined;
     return () => {
       active = false;
       clearInterval(timer);
     };
-  }, [path, pollMs, loads]);
+  }, [load, pollMs, loads]);
 
   const reload = useCallback(() => {
     setLoads((count) => count + 1);
   }, []);
-  const current = result.path === path;
+  const current = result.load === load;
   return {
     data: current ? result.data : undefined,
     failed: current && result.failed,

@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from "react-router";
-import type { ClaimSummary } from "./api";
+import { listClaims, type ClaimSummary } from "./api";
 import { DecisionText, StatusBadge } from "./Badges";
 import {
   DECISION_FILTERS,
@@ -11,6 +11,7 @@ import {
   paymentLabel,
   words,
 } from "./format";
+import { claimPage } from "./paths";
 import { RunPanel } from "./RunPanel";
 import { POLL_MS, useApi } from "./useApi";
 
@@ -52,7 +53,7 @@ function ClaimRow({ claim }: Readonly<{ claim: ClaimSummary }>) {
   return (
     <tr>
       <td>
-        <Link to={`/claims/${claim.claim_id}`} className="mono">
+        <Link to={claimPage(claim.claim_id)} className="mono">
           {claim.claim_id}
         </Link>
       </td>
@@ -71,10 +72,7 @@ function ClaimRow({ claim }: Readonly<{ claim: ClaimSummary }>) {
 }
 
 export function QueuePage() {
-  const { data: claims, failed } = useApi<ClaimSummary[]>(
-    "/api/claims",
-    POLL_MS,
-  );
+  const { data: claims, failed } = useApi(listClaims, POLL_MS);
   const [params] = useSearchParams();
   if (!claims) {
     return <p>{failed ? "Can't reach the backend." : "Loading the queue."}</p>;

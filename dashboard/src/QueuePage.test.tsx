@@ -6,13 +6,21 @@ import {
   within,
 } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { approval, stubApi, summary } from "./fixtures";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getCurrentRun, listClaims } from "./api";
+import { approval, summary } from "./fixtures";
 import { QueuePage } from "./QueuePage";
+import { QUEUE_PAGE, claimPage } from "./paths";
+
+vi.mock("./api");
+
+beforeEach(() => {
+  vi.mocked(getCurrentRun).mockResolvedValue(null);
+});
 
 afterEach(() => {
   cleanup();
-  vi.unstubAllGlobals();
+  vi.resetAllMocks();
 });
 
 const queue = [
@@ -48,12 +56,12 @@ const queue = [
   summary({ claim_id: "CLM-1007", status: "left_for_handler", failures: 2 }),
 ];
 
-function show(url = "/") {
-  stubApi({ "/api/claims": queue });
+function show(url = QUEUE_PAGE) {
+  vi.mocked(listClaims).mockResolvedValue(queue);
   render(
     <MemoryRouter initialEntries={[url]}>
       <Routes>
-        <Route path="/" element={<QueuePage />} />
+        <Route path={QUEUE_PAGE} element={<QueuePage />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -81,7 +89,7 @@ it("lists every claim with its status, decision and payment", async () => {
   expect(row("CLM-1006").getByText("Decline")).toBeDefined();
   expect(
     screen.getByRole("link", { name: "CLM-1001" }).getAttribute("href"),
-  ).toBe("/claims/CLM-1001");
+  ).toBe(claimPage("CLM-1001"));
 });
 
 it("highlights referrals", async () => {
@@ -111,7 +119,7 @@ it("shows a claim left for a handler, highlighted", async () => {
 
 describe("filters", () => {
   it("shows only the referrals", async () => {
-    show("/?decision=refer");
+    show(`${QUEUE_PAGE}?decision=refer`);
     await screen.findByRole("link", { name: "CLM-1003" });
     expect(screen.queryByRole("link", { name: "CLM-1001" })).toBeNull();
     expect(screen.queryByRole("link", { name: "CLM-1002" })).toBeNull();
@@ -127,7 +135,7 @@ describe("filters", () => {
   });
 
   it("combines a status and a decision", async () => {
-    show("/?status=decided&decision=approve");
+    show(`${QUEUE_PAGE}?status=decided&decision=approve`);
     await screen.findByRole("link", { name: "CLM-1002" });
     expect(screen.getAllByRole("row")).toHaveLength(2);
   });
@@ -143,13 +151,13 @@ describe("filters", () => {
   });
 
   it("says when nothing matches", async () => {
-    show("/?status=in_progress&decision=refer");
+    show(`${QUEUE_PAGE}?status=in_progress&decision=refer`);
     expect(await screen.findByText("No claims match.")).toBeDefined();
   });
 });
 
 it("says when the backend can't be reached", async () => {
-  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+  vi.mocked(listClaims).mockRejectedValue(new Error("offline"));
   render(
     <MemoryRouter>
       <QueuePage />

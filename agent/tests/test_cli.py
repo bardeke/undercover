@@ -1,5 +1,7 @@
 import importlib
 
+from agent import api, claim_agent
+
 cli = importlib.import_module("agent.__main__")
 
 
@@ -8,18 +10,16 @@ def worked(monkeypatch, queue, tries):
     done = []
     statuses = {claim["claim_id"]: claim["status"] for claim in queue}
 
-    def api(method, path):
-        if path == "/api/claims":
-            return queue
-        return {"status": statuses[path.split("/")[-1]]}
-
     def work(claim_id):
         done.append(claim_id)
         line, statuses[claim_id] = tries[claim_id].pop(0)
         return line
 
-    monkeypatch.setattr(cli, "api", api)
-    monkeypatch.setattr(cli, "work", work)
+    monkeypatch.setattr(api, "list_claims", lambda: queue)
+    monkeypatch.setattr(
+        api, "get_claim", lambda claim_id: {"status": statuses[claim_id]}
+    )
+    monkeypatch.setattr(claim_agent, "work", work)
     return done
 
 

@@ -1,4 +1,4 @@
-import type { Run } from "./api";
+import { getCurrentRun, type Run } from "./api";
 import { TODO_LABELS, moment } from "./format";
 import { POLL_MS, useApi } from "./useApi";
 
@@ -18,7 +18,7 @@ function RunLine({ run }: Readonly<{ run: Run }>) {
 }
 
 export function RunPanel() {
-  const { data: run } = useApi<Run | null>("/api/runs/current", POLL_MS);
+  const { data: run } = useApi(getCurrentRun, POLL_MS);
   if (run === undefined) return null;
   return (
     <section className="panel run" aria-label="The agent's run">

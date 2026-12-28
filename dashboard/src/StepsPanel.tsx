@@ -1,4 +1,5 @@
-import type { Step } from "./api";
+import { useCallback } from "react";
+import { listSteps, type Step } from "./api";
 import { moment } from "./format";
 import { POLL_MS, useApi } from "./useApi";
 
@@ -61,10 +62,8 @@ function ReadingPanel({ steps }: Readonly<{ steps: Step[] }>) {
 }
 
 export function StepsPanel({ claimId }: Readonly<{ claimId: string }>) {
-  const { data: steps } = useApi<Step[]>(
-    `/api/claims/${claimId}/steps`,
-    POLL_MS,
-  );
+  const load = useCallback(() => listSteps(claimId), [claimId]);
+  const { data: steps } = useApi(load, POLL_MS);
   return (
     <>
       <ReadingPanel steps={steps ?? []} />

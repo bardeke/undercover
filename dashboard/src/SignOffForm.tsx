@@ -1,5 +1,5 @@
 import { useState, type SyntheticEvent } from "react";
-import { postJson, type Handler } from "./api";
+import { listHandlers, signOffClaim } from "./api";
 import { useApi } from "./useApi";
 
 interface Props {
@@ -8,7 +8,7 @@ interface Props {
 }
 
 export function SignOffForm({ claimId, onSignedOff }: Readonly<Props>) {
-  const { data: handlers } = useApi<Handler[]>("/api/handlers");
+  const { data: handlers } = useApi(listHandlers);
   const [handlerId, setHandlerId] = useState("");
   const [sending, setSending] = useState(false);
   const [refusal, setRefusal] = useState("");
@@ -16,7 +16,7 @@ export function SignOffForm({ claimId, onSignedOff }: Readonly<Props>) {
   const signOff = (event: SyntheticEvent) => {
     event.preventDefault();
     setSending(true);
-    postJson(`/api/claims/${claimId}/sign-off`, { handler_id: handlerId })
+    signOffClaim(claimId, handlerId)
       .then(onSignedOff, (error: unknown) => {
         setRefusal(error instanceof Error ? error.message : String(error));
       })

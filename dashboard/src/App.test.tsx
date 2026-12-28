@@ -1,16 +1,20 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
+import { getCurrentRun, listClaims } from "./api";
 import { App } from "./App";
-import { stubApi, summary } from "./fixtures";
+import { summary } from "./fixtures";
+
+vi.mock("./api");
 
 afterEach(() => {
   cleanup();
-  vi.unstubAllGlobals();
+  vi.resetAllMocks();
 });
 
 it("shows the queue at the root", async () => {
-  stubApi({ "/api/claims": [summary()] });
+  vi.mocked(listClaims).mockResolvedValue([summary()]);
+  vi.mocked(getCurrentRun).mockResolvedValue(null);
   render(
     <MemoryRouter>
       <App />
@@ -24,7 +28,6 @@ it("shows the queue at the root", async () => {
 });
 
 it("says when there is no page", () => {
-  stubApi({});
   render(
     <MemoryRouter initialEntries={["/nowhere"]}>
       <App />

@@ -1,7 +1,9 @@
 from fastapi.testclient import TestClient
 
 from backend import db, seed
-from backend.main import INSTRUCTIONS, app
+from backend.instructions import INSTRUCTIONS
+from backend.main import app
+from backend.tests import calls
 
 
 def test_seed_counts(tmp_path, monkeypatch, capsys):
@@ -19,19 +21,19 @@ def test_seed_resets_the_database(client):
         connection.execute("UPDATE claims SET status = 'decided'")
     connection.close()
     seed.seed()
-    assert client.get("/api/claims/CLM-1001").json()["status"] == "waiting"
+    assert calls.get_claim(client, "CLM-1001").json()["status"] == "waiting"
 
 
 def test_backend_seeds_on_first_start(tmp_path, monkeypatch):
     path = tmp_path / "new" / "undercover.db"
     monkeypatch.setenv("UNDERCOVER_DB", str(path))
     with TestClient(app) as client:
-        assert len(client.get("/api/claims").json()) == 25
+        assert len(calls.list_claims(client).json()) == 25
     assert path.exists()
 
 
 def test_list_claims(client):
-    claims = client.get("/api/claims").json()
+    claims = calls.list_claims(client).json()
     assert [claim["claim_id"] for claim in claims] == [
         f"CLM-{number}" for number in range(1001, 1026)
     ]
@@ -51,7 +53,7 @@ def test_list_claims(client):
 
 
 def test_get_claim(client):
-    claim = client.get("/api/claims/CLM-1001").json()
+    claim = calls.get_claim(client, "CLM-1001").json()
     assert claim["story"].startswith("My flight home from Rome")
     assert len(claim["items"]) == 3
     assert len(claim["documents"]) == 4
@@ -63,13 +65,13 @@ def test_get_claim(client):
 
 
 def test_get_claim_not_found(client):
-    response = client.get("/api/claims/CLM-9999")
+    response = calls.get_claim(client, "CLM-9999")
     assert response.status_code == 404
     assert response.json() == {"detail": "There is no claim CLM-9999"}
 
 
 def test_get_policy(client):
-    policy = client.get("/api/policies/POL-2001").json()
+    policy = calls.get_policy(client, "POL-2001").json()
     assert policy["plan"]["plan"] == "premium"
     assert policy["plan"]["trip_delay_max"] == 800.0
     assert policy["plan"]["trip_delay_waiting_hours"] == 6
@@ -80,17 +82,17 @@ def test_get_policy(client):
 
 
 def test_get_policy_with_an_add_on(client):
-    add_ons = client.get("/api/policies/POL-2009").json()["add_ons"]
+    add_ons = calls.get_policy(client, "POL-2009").json()["add_ons"]
     assert [add_on["add_on"] for add_on in add_ons] == ["electronics_plus"]
     assert add_ons[0]["electronics_per_item_limit"] == 1200.0
 
 
 def test_get_policy_not_found(client):
-    assert client.get("/api/policies/POL-9999").status_code == 404
+    assert calls.get_policy(client, "POL-9999").status_code == 404
 
 
 def test_get_claim_history(client):
-    history = client.get("/api/customers/CUS-3001/history").json()
+    history = calls.get_claim_history(client, "CUS-3001").json()
     assert history["name"] == "Maya Patel"
     assert [claim["claim_id"] for claim in history["previous_claims"]] == ["CLM-0412"]
     assert [claim["claim_id"] for claim in history["claims_in_queue"]] == ["CLM-1001"]
@@ -104,7 +106,7 @@ def test_get_claim_history(client):
 
 
 def test_the_claim_history_includes_the_customers_claims_in_the_queue(client):
-    history = client.get("/api/customers/CUS-3005/history").json()
+    history = calls.get_claim_history(client, "CUS-3005").json()
     assert history["previous_claims"] == []
     assert history["claims_in_queue"] == [
         {
@@ -127,10 +129,10 @@ def test_the_claim_history_includes_the_customers_claims_in_the_queue(client):
 
 
 def test_get_claim_history_not_found(client):
-    assert client.get("/api/customers/CUS-9999/history").status_code == 404
+    assert calls.get_claim_history(client, "CUS-9999").status_code == 404
 
 
 def test_get_instructions(client):
-    instructions = client.get("/api/instructions").json()["markdown"]
+    instructions = calls.get_instructions(client).json()["markdown"]
     assert instructions == INSTRUCTIONS.read_text(encoding="utf-8")
     assert instructions.startswith("# The UnderCover Agent")

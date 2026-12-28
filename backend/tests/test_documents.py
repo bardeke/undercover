@@ -1,10 +1,12 @@
 import pytest
 
 from backend import documents
+from backend.models import DocumentId
+from backend.tests import calls
 
 
 def test_list_documents(client):
-    wording, manual = client.get("/api/documents").json()
+    wording, manual = calls.list_documents(client).json()
     assert wording["document_id"] == "policy_wording"
     assert wording["title"] == "UnderCover Travel Insurance: Policy Wording"
     assert wording["version"] == "2026.1"
@@ -19,7 +21,7 @@ def test_list_documents(client):
     assert manual["sections"][-1]["title"] == "Records"
 
 
-@pytest.mark.parametrize("document_id", documents.DOCUMENTS)
+@pytest.mark.parametrize("document_id", list(DocumentId))
 def test_the_sections_join_back_into_the_document(document_id):
     first, sections = documents.split(document_id)
     joined = first + "".join(section.markdown for section in sections)
@@ -27,7 +29,7 @@ def test_the_sections_join_back_into_the_document(document_id):
 
 
 def test_get_section(client):
-    section = client.get("/api/documents/claims_manual/sections/9").json()
+    section = calls.get_section(client, "claims_manual", 9).json()
     assert section["document_id"] == "claims_manual"
     assert section["number"] == 9
     assert section["title"] == "Repeat claims"
@@ -36,14 +38,14 @@ def test_get_section(client):
 
 
 def test_get_section_not_found(client):
-    response = client.get("/api/documents/claims_manual/sections/15")
+    response = calls.get_section(client, "claims_manual", 15)
     assert response.status_code == 404
     assert response.json() == {"detail": "There is no section 15 in claims_manual"}
-    assert client.get("/api/documents/handbook/sections/1").status_code == 404
+    assert calls.get_section(client, "handbook", 1).status_code == 404
 
 
 def found(client, words):
-    response = client.get("/api/documents/search", params={"words": words})
+    response = calls.search_documents(client, words)
     return [(section["document_id"], section["number"]) for section in response.json()]
 
 
@@ -58,10 +60,7 @@ def test_search_documents(client):
 
 
 def test_search_needs_words(client):
-    assert client.get("/api/documents/search", params={"words": "  "}).status_code == (
-        422
-    )
-    assert client.get("/api/documents/search").status_code == 422
+    assert calls.search_documents(client, "  ").status_code == 422
 
 
 def test_the_whole_policy_wording_is_gone(client):

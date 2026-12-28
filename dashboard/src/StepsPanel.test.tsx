@@ -1,7 +1,6 @@
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { Step } from "./api";
-import { stubApi } from "./fixtures";
+import { listSteps, type Step } from "./api";
 import { StepsPanel } from "./StepsPanel";
 import { POLL_MS } from "./useApi";
 
@@ -9,10 +8,12 @@ beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
 });
 
+vi.mock("./api");
+
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
-  vi.unstubAllGlobals();
+  vi.resetAllMocks();
 });
 
 function step(stepId: number, kind: Step["kind"], text: string): Step {
@@ -46,7 +47,7 @@ const steps = [
 ];
 
 it("shows each step the agent took", async () => {
-  stubApi({ "/api/claims/CLM-1001/steps": steps });
+  vi.mocked(listSteps).mockResolvedValue(steps);
   render(<StepsPanel claimId="CLM-1001" />);
   const panel = within(
     await screen.findByRole("region", { name: "The agent's steps" }),
@@ -60,7 +61,7 @@ it("shows each step the agent took", async () => {
 });
 
 it("folds a tool's result away, laid out when it's JSON", async () => {
-  stubApi({ "/api/claims/CLM-1001/steps": steps });
+  vi.mocked(listSteps).mockResolvedValue(steps);
   const { container } = render(<StepsPanel claimId="CLM-1001" />);
   await screen.findByText("get_claim");
   const results = container.querySelectorAll("details");
@@ -77,7 +78,7 @@ it("folds a tool's result away, laid out when it's JSON", async () => {
 });
 
 it("lists each section the agent read, once and in order", async () => {
-  stubApi({ "/api/claims/CLM-1001/steps": steps });
+  vi.mocked(listSteps).mockResolvedValue(steps);
   render(<StepsPanel claimId="CLM-1001" />);
   const reading = within(
     await screen.findByRole("region", { name: "What the agent read" }),
@@ -96,7 +97,7 @@ it("lists each section the agent read, once and in order", async () => {
 });
 
 it("highlights a failed try", async () => {
-  stubApi({ "/api/claims/CLM-1001/steps": steps });
+  vi.mocked(listSteps).mockResolvedValue(steps);
   render(<StepsPanel claimId="CLM-1001" />);
   const text = await screen.findByText(
     "Failed: approved for $420.00 but not paid. Back in the queue to try again.",
@@ -106,7 +107,7 @@ it("highlights a failed try", async () => {
 });
 
 it("says when the agent hasn't worked the claim", async () => {
-  stubApi({ "/api/claims/CLM-1001/steps": [] });
+  vi.mocked(listSteps).mockResolvedValue([]);
   render(<StepsPanel claimId="CLM-1001" />);
   expect(
     await screen.findByText("The agent hasn't worked this claim yet."),
@@ -115,14 +116,11 @@ it("says when the agent hasn't worked the claim", async () => {
 });
 
 it("shows new steps as the agent works", async () => {
-  const routes: Record<string, unknown> = {
-    "/api/claims/CLM-1001/steps": steps.slice(0, 1),
-  };
-  stubApi(routes);
+  vi.mocked(listSteps).mockResolvedValue(steps.slice(0, 1));
   render(<StepsPanel claimId="CLM-1001" />);
   await screen.findByText('get_policy(policy_id="POL-2001")');
   expect(screen.queryByText("Approved CLM-1001 for $420.00.")).toBeNull();
-  routes["/api/claims/CLM-1001/steps"] = steps;
+  vi.mocked(listSteps).mockResolvedValue(steps);
   await act(() => vi.advanceTimersByTimeAsync(POLL_MS));
   expect(
     await screen.findByText("Approved CLM-1001 for $420.00."),

@@ -1,4 +1,3 @@
-import { vi } from "vitest";
 import type { Claim, ClaimHistory, ClaimSummary, Policy } from "./api";
 
 export function summary(overrides: Partial<ClaimSummary> = {}): ClaimSummary {
@@ -90,24 +89,3 @@ export const history: ClaimHistory = {
     },
   ],
 };
-
-function respond(body: unknown): Response {
-  if (body instanceof Response) return body;
-  if (body === undefined) return new Response("{}", { status: 404 });
-  return Response.json(body);
-}
-
-// Stubs fetch with a body, or a whole Response, for each path; any other
-// path is a 404.
-export function stubApi(routes: Record<string, unknown>) {
-  const fetchMock = vi.fn(
-    (input: string | URL | Request, init?: RequestInit) => {
-      const path = input instanceof Request ? input.url : input.toString();
-      return Promise.resolve(
-        respond(routes[`${init?.method ?? "GET"} ${path}`] ?? routes[path]),
-      );
-    },
-  );
-  vi.stubGlobal("fetch", fetchMock);
-  return fetchMock;
-}

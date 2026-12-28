@@ -1,17 +1,10 @@
 """Reset the database to UnderCover's records in data/: `uv run -m backend.seed`."""
 
 import json
-from pathlib import Path
-from typing import Any
 
 from backend import db
-
-DATA = Path(__file__).parent.parent / "data"
-
-
-def load(name: str) -> Any:
-    """Read one of the records files in data/."""
-    return json.loads((DATA / name).read_text(encoding="utf-8"))
+from backend.data import load
+from backend.models import Status
 
 
 def seed() -> dict[str, int]:
@@ -77,12 +70,13 @@ def seed() -> dict[str, int]:
             " amount_claimed, documents, status) VALUES (:claim_id, :policy_id,"
             " :customer_id, :claim_type, :submitted_on, :incident_date,"
             " :incident_location, :summary, :story, :items, :amount_claimed,"
-            " :documents, 'waiting')",
+            " :documents, :status)",
             [
                 {
                     **claim,
                     "items": json.dumps(claim["items"]),
                     "documents": json.dumps(claim["documents"]),
+                    "status": Status.WAITING,
                 }
                 for claim in claims
             ],

@@ -1,7 +1,6 @@
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { Run } from "./api";
-import { stubApi } from "./fixtures";
+import { getCurrentRun, type Run } from "./api";
 import { RunPanel } from "./RunPanel";
 import { POLL_MS } from "./useApi";
 
@@ -9,10 +8,12 @@ beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
 });
 
+vi.mock("./api");
+
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
-  vi.unstubAllGlobals();
+  vi.resetAllMocks();
 });
 
 const running: Run = {
@@ -34,7 +35,7 @@ async function panel() {
 }
 
 it("shows the run's to-do list, each item with its status", async () => {
-  stubApi({ "/api/runs/current": running });
+  vi.mocked(getCurrentRun).mockResolvedValue(running);
   render(<RunPanel />);
   const run = await panel();
   await run.findByText("Work CLM-1003");
@@ -52,13 +53,11 @@ it("shows the run's to-do list, each item with its status", async () => {
 });
 
 it("shows the summary once the run has finished", async () => {
-  stubApi({
-    "/api/runs/current": {
-      ...running,
-      cap: null,
-      finished_at: "2026-12-28T23:25:00+00:00",
-      summary: "Three approved, one referred, one left for a handler.",
-    },
+  vi.mocked(getCurrentRun).mockResolvedValue({
+    ...running,
+    cap: null,
+    finished_at: "2026-12-28T23:25:00+00:00",
+    summary: "Three approved, one referred, one left for a handler.",
   });
   render(<RunPanel />);
   const run = await panel();
@@ -71,7 +70,7 @@ it("shows the summary once the run has finished", async () => {
 });
 
 it("says when the agent hasn't run", async () => {
-  stubApi({ "/api/runs/current": null });
+  vi.mocked(getCurrentRun).mockResolvedValue(null);
   render(<RunPanel />);
   expect(
     await (await panel()).findByText("The agent hasn't run yet."),
@@ -79,7 +78,7 @@ it("says when the agent hasn't run", async () => {
 });
 
 it("says when the run has no to-do list yet", async () => {
-  stubApi({ "/api/runs/current": { ...running, cap: 1, todos: [] } });
+  vi.mocked(getCurrentRun).mockResolvedValue({ ...running, cap: 1, todos: [] });
   render(<RunPanel />);
   const run = await panel();
   expect(await run.findByText("No to-do list yet.")).toBeDefined();
@@ -87,26 +86,25 @@ it("says when the run has no to-do list yet", async () => {
 });
 
 it("ticks items off as the agent works", async () => {
-  const routes: Record<string, unknown> = { "/api/runs/current": running };
-  stubApi(routes);
+  vi.mocked(getCurrentRun).mockResolvedValue(running);
   render(<RunPanel />);
   const run = await panel();
   await run.findByText("Work CLM-1001");
-  routes["/api/runs/current"] = {
+  vi.mocked(getCurrentRun).mockResolvedValue({
     ...running,
     todos: running.todos.map((todo) =>
       todo.text === "Work CLM-1001" ? { ...todo, status: "done" } : todo,
     ),
-  };
+  });
   await act(() => vi.advanceTimersByTimeAsync(POLL_MS));
   expect(run.getAllByText("Done")).toHaveLength(2);
 });
 
 it("shows nothing when the run can't be loaded", async () => {
-  const fetchMock = stubApi({});
+  vi.mocked(getCurrentRun).mockRejectedValue(new Error("offline"));
   const { container } = render(<RunPanel />);
   await vi.waitFor(() => {
-    expect(fetchMock).toHaveBeenCalled();
+    expect(getCurrentRun).toHaveBeenCalled();
   });
   expect(container.innerHTML).toBe("");
 });

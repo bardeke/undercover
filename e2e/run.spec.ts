@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { startRun, writeTodos } from "./api";
+import { QUEUE_PAGE } from "../dashboard/src/paths";
+import { finishRun, startRun, writeTodos } from "./api";
 
 test("the queue shows the run's to-do list as it's ticked off", async ({
   page,
@@ -12,7 +13,7 @@ test("the queue shows the run's to-do list as it's ticked off", async ({
     { text: "Check for missed claims", status: "to_do" },
   ]);
 
-  await page.goto("/");
+  await page.goto(QUEUE_PAGE);
   const run = page.getByRole("region", { name: "The agent's run" });
   await expect(run).toContainText("Up to 5 claims");
   await expect(run.getByRole("listitem")).toHaveText([
@@ -31,9 +32,7 @@ test("the queue shows the run's to-do list as it's ticked off", async ({
     { timeout: 5000 },
   );
 
-  await request.post(`/api/runs/${String(runId)}/finish`, {
-    data: { summary: "One claim done in this test run." },
-  });
+  await finishRun(request, runId, "One claim done in this test run.");
   await expect(run).toContainText("One claim done in this test run.", {
     timeout: 5000,
   });

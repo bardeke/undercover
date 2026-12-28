@@ -1,5 +1,6 @@
+import { useCallback } from "react";
 import { useParams } from "react-router";
-import type { Claim } from "./api";
+import { getClaim, type Claim } from "./api";
 import { StatusBadge } from "./Badges";
 import { ClaimDetails, HistoryPanel, PolicyPanel } from "./ClaimRecords";
 import { DECISION_LABELS, day, moment, money, words } from "./format";
@@ -70,11 +71,8 @@ function DecisionPanel({ claim, onChange }: Readonly<DecisionProps>) {
 
 export function ClaimPage() {
   const { claimId = "" } = useParams();
-  const {
-    data: claim,
-    failed,
-    reload,
-  } = useApi<Claim>(`/api/claims/${claimId}`, POLL_MS);
+  const load = useCallback(() => getClaim(claimId), [claimId]);
+  const { data: claim, failed, reload } = useApi(load, POLL_MS);
   if (!claim) {
     return <p>{failed ? `Can't load ${claimId}.` : "Loading the claim."}</p>;
   }

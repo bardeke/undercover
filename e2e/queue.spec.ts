@@ -1,8 +1,15 @@
 import { expect, test } from "@playwright/test";
-import { decide, fail, pay, start } from "./api";
+import { QUEUE_PAGE, claimPage } from "../dashboard/src/paths";
+import {
+  failClaim,
+  getClaim,
+  payClaim,
+  recordDecision,
+  startClaim,
+} from "./api";
 
 test("the queue lists the claims with their status", async ({ page }) => {
-  await page.goto("/");
+  await page.goto(QUEUE_PAGE);
   await expect(page.getByRole("row", { name: /CLM-1001/ })).toContainText(
     "Waiting",
   );
@@ -19,13 +26,13 @@ test("the queue lists the claims with their status", async ({ page }) => {
 });
 
 test("clicking a claim opens its page", async ({ page, request }) => {
-  const claim = (await (await request.get("/api/claims/CLM-1024")).json()) as {
+  const claim = await getClaim<{
     story: string;
     documents: { name: string }[];
-  };
-  await page.goto("/");
+  }>(request, "CLM-1024");
+  await page.goto(QUEUE_PAGE);
   await page.getByRole("link", { name: "CLM-1024" }).click();
-  await expect(page).toHaveURL(/\/claims\/CLM-1024$/);
+  await expect(page).toHaveURL(new RegExp(`${claimPage("CLM-1024")}$`));
   await expect(page.getByText(claim.story)).toBeVisible();
   for (const document of claim.documents) {
     await expect(
@@ -35,11 +42,14 @@ test("clicking a claim opens its page", async ({ page, request }) => {
 });
 
 test("an approved claim shows its decision", async ({ page, request }) => {
-  await start(request, "CLM-1013");
-  await decide(request, "CLM-1013", { decision: "approve", payout: 123 });
-  await pay(request, "CLM-1013", 123);
+  await startClaim(request, "CLM-1013");
+  await recordDecision(request, "CLM-1013", {
+    decision: "approve",
+    payout: 123,
+  });
+  await payClaim(request, "CLM-1013", 123);
 
-  await page.goto("/claims/CLM-1013");
+  await page.goto(claimPage("CLM-1013"));
   const decision = page.getByRole("region", { name: "The agent's decision" });
   await expect(decision).toContainText("Approve");
   await expect(decision).toContainText("$123.00");
@@ -47,17 +57,17 @@ test("an approved claim shows its decision", async ({ page, request }) => {
   await expect(decision).toContainText("Section 3, Trip Delay");
   await expect(decision).toContainText("Paid $123.00");
 
-  await page.goto("/");
+  await page.goto(QUEUE_PAGE);
   const row = page.getByRole("row", { name: /CLM-1013/ });
   await expect(row).toContainText("Approve $123.00");
   await expect(row).toContainText("Paid");
 });
 
 test("referred claims are found by the filter", async ({ page, request }) => {
-  await start(request, "CLM-1014");
-  await decide(request, "CLM-1014", { decision: "refer", payout: 0 });
+  await startClaim(request, "CLM-1014");
+  await recordDecision(request, "CLM-1014", { decision: "refer", payout: 0 });
 
-  await page.goto("/");
+  await page.goto(QUEUE_PAGE);
   await page.getByRole("link", { name: /^Referred \d+$/ }).click();
   await expect(page).toHaveURL(/decision=refer/);
   const row = page.getByRole("row", { name: /CLM-1014/ });
@@ -66,7 +76,7 @@ test("referred claims are found by the filter", async ({ page, request }) => {
   await expect(claims.getByText(/^(Approve|Decline)/)).toHaveCount(0);
 
   await page.getByRole("link", { name: "CLM-1014" }).click();
-  await expect(page).toHaveURL(/\/claims\/CLM-1014$/);
+  await expect(page).toHaveURL(new RegExp(`${claimPage("CLM-1014")}$`));
   await page.goBack();
   await expect(page).toHaveURL(/decision=refer/);
   await expect(page.getByRole("row", { name: /CLM-1014/ })).toBeVisible();
@@ -76,12 +86,12 @@ test("a claim that fails twice is left for a handler", async ({
   page,
   request,
 }) => {
-  await start(request, "CLM-1016");
-  await fail(request, "CLM-1016", "no decision recorded");
-  await start(request, "CLM-1016");
-  await fail(request, "CLM-1016", "the model provider timed out");
+  await startClaim(request, "CLM-1016");
+  await failClaim(request, "CLM-1016", "no decision recorded");
+  await startClaim(request, "CLM-1016");
+  await failClaim(request, "CLM-1016", "the model provider timed out");
 
-  await page.goto("/");
+  await page.goto(QUEUE_PAGE);
   await expect(page.getByRole("row", { name: /CLM-1016/ })).toContainText(
     "Left for a handler",
   );

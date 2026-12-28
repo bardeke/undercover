@@ -142,8 +142,10 @@ export interface Text {
   markdown: string;
 }
 
-export async function getJson<T>(path: string): Promise<T> {
-  const response = await fetch(path);
+const BASE = "/api";
+
+async function getJson<T>(path: string): Promise<T> {
+  const response = await fetch(`${BASE}${path}`);
   if (!response.ok) {
     throw new Error(`${path} returned ${String(response.status)}`);
   }
@@ -151,8 +153,8 @@ export async function getJson<T>(path: string): Promise<T> {
 }
 
 // Posts JSON; when the backend refuses, the error carries its reason.
-export async function postJson<T>(path: string, body: object): Promise<T> {
-  const response = await fetch(path, {
+async function postJson<T>(path: string, body: object): Promise<T> {
+  const response = await fetch(`${BASE}${path}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
@@ -166,4 +168,43 @@ export async function postJson<T>(path: string, body: object): Promise<T> {
     );
   }
   return data as T;
+}
+
+export function listClaims(): Promise<ClaimSummary[]> {
+  return getJson("/claims");
+}
+
+export function getClaim(claimId: string): Promise<Claim> {
+  return getJson(`/claims/${claimId}`);
+}
+
+export function getPolicy(policyId: string): Promise<Policy> {
+  return getJson(`/policies/${policyId}`);
+}
+
+export function getClaimHistory(customerId: string): Promise<ClaimHistory> {
+  return getJson(`/customers/${customerId}/history`);
+}
+
+export function listSteps(claimId: string): Promise<Step[]> {
+  return getJson(`/claims/${claimId}/steps`);
+}
+
+export function listHandlers(): Promise<Handler[]> {
+  return getJson("/handlers");
+}
+
+export function getInstructions(): Promise<Text> {
+  return getJson("/instructions");
+}
+
+export function getCurrentRun(): Promise<Run | null> {
+  return getJson("/runs/current");
+}
+
+export function signOffClaim(
+  claimId: string,
+  handlerId: string,
+): Promise<Claim> {
+  return postJson(`/claims/${claimId}/sign-off`, { handler_id: handlerId });
 }

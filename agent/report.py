@@ -1,0 +1,39 @@
+"""How a try at a claim ended, in words."""
+
+from typing import Any
+
+from agent.api import Status
+
+DONE = {"decline": "declined", "refer": "referred"}
+
+
+def money(amount: float) -> str:
+    """Format an amount in US dollars, such as $1,250.00."""
+    return f"${amount:,.2f}"
+
+
+def unfinished(claim: dict[str, Any]) -> str:
+    """Say why a try left a claim in progress."""
+    if claim["decision"] is None:
+        return "no decision recorded"
+    return f"approved for {money(claim['decision']['payout'])} but not paid"
+
+
+def not_started(claim_id: str, reason: str) -> str:
+    """Say in one line why a claim wasn't started."""
+    return f"{claim_id} wasn't started: {reason}"
+
+
+def line(claim: dict[str, Any], reason: str | None) -> str:
+    """Say in one line how a try at a claim ended."""
+    claim_id, status, decision = claim["claim_id"], claim["status"], claim["decision"]
+    if status == Status.WAITING:
+        return f"{claim_id}: failed ({reason}), back in the queue"
+    if status == Status.LEFT_FOR_HANDLER:
+        return f"{claim_id}: failed twice ({reason}), left for a handler"
+    if status == Status.WAITING_FOR_SIGN_OFF:
+        payout = money(decision["payout"])
+        return f"{claim_id}: approved for {payout}, waiting for sign-off"
+    if decision["decision"] == "approve":
+        return f"{claim_id}: approved, {money(claim['payment']['amount'])} paid"
+    return f"{claim_id}: {DONE[decision['decision']]}"

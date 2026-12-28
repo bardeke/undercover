@@ -2,7 +2,11 @@
 
 import os
 import sqlite3
+from collections.abc import Iterator
 from pathlib import Path
+from typing import Annotated
+
+from fastapi import Depends
 
 DEFAULT_PATH = Path(__file__).parent / "undercover.db"
 
@@ -120,3 +124,15 @@ def connect() -> sqlite3.Connection:
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
     return connection
+
+
+def database() -> Iterator[sqlite3.Connection]:
+    """Open the database for one request, as a FastAPI dependency."""
+    connection = connect()
+    try:
+        yield connection
+    finally:
+        connection.close()
+
+
+Database = Annotated[sqlite3.Connection, Depends(database)]

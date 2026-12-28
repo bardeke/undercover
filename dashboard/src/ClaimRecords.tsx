@@ -1,4 +1,5 @@
-import type { Claim, ClaimHistory, Policy } from "./api";
+import { useCallback } from "react";
+import { getClaimHistory, getPolicy, type Claim } from "./api";
 import { day, money, words } from "./format";
 import { useApi } from "./useApi";
 
@@ -43,7 +44,8 @@ export function ClaimDetails({ claim }: Readonly<{ claim: Claim }>) {
 }
 
 export function PolicyPanel({ policyId }: Readonly<{ policyId: string }>) {
-  const { data: policy } = useApi<Policy>(`/api/policies/${policyId}`);
+  const load = useCallback(() => getPolicy(policyId), [policyId]);
+  const { data: policy } = useApi(load);
   if (!policy) return null;
   const addOns = policy.add_ons.map((addOn) => addOn.name).join(", ");
   return (
@@ -77,9 +79,8 @@ export function PolicyPanel({ policyId }: Readonly<{ policyId: string }>) {
 }
 
 export function HistoryPanel({ customerId }: Readonly<{ customerId: string }>) {
-  const { data: history } = useApi<ClaimHistory>(
-    `/api/customers/${customerId}/history`,
-  );
+  const load = useCallback(() => getClaimHistory(customerId), [customerId]);
+  const { data: history } = useApi(load);
   if (!history) return null;
   return (
     <section className="panel" aria-label="Earlier claims">

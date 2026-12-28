@@ -2,21 +2,22 @@
 
 import sys
 
-from agent.main import api, work
+from agent import api, claim_agent
+from agent.api import Status
 
 
 def work_one(claim_id: str) -> None:
     """Work one claim, and once more if it goes back in the queue."""
-    print(work(claim_id), flush=True)
-    if api("GET", f"/api/claims/{claim_id}")["status"] == "waiting":
-        print(work(claim_id), flush=True)
+    print(claim_agent.work(claim_id), flush=True)
+    if api.get_claim(claim_id)["status"] == Status.WAITING:
+        print(claim_agent.work(claim_id), flush=True)
 
 
 def main(claim_ids: list[str]) -> None:
     """Work the named claims, or every waiting claim in queue order."""
     if not claim_ids:
-        claims = api("GET", "/api/claims")
-        claim_ids = [c["claim_id"] for c in claims if c["status"] == "waiting"]
+        claims = api.list_claims()
+        claim_ids = [c["claim_id"] for c in claims if c["status"] == Status.WAITING]
     if not claim_ids:
         print("No claims waiting.")
         return

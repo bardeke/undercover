@@ -1,6 +1,7 @@
 """The shapes of the API's requests and responses."""
 
-from typing import Annotated, Literal, Self
+from enum import StrEnum
+from typing import Annotated, Self
 
 from pydantic import (
     AfterValidator,
@@ -10,13 +11,41 @@ from pydantic import (
     model_validator,
 )
 
-Status = Literal[
-    "waiting", "in_progress", "waiting_for_sign_off", "decided", "left_for_handler"
-]
-DecisionKind = Literal["approve", "decline", "refer"]
-StepKind = Literal["tool_call", "tool_result", "message", "read", "failed"]
-DocumentId = Literal["policy_wording", "claims_manual"]
-TodoStatus = Literal["to_do", "in_progress", "done", "left_for_handler"]
+
+class Status(StrEnum):
+    WAITING = "waiting"
+    IN_PROGRESS = "in_progress"
+    WAITING_FOR_SIGN_OFF = "waiting_for_sign_off"
+    DECIDED = "decided"
+    LEFT_FOR_HANDLER = "left_for_handler"
+
+
+class DecisionKind(StrEnum):
+    APPROVE = "approve"
+    DECLINE = "decline"
+    REFER = "refer"
+
+
+class StepKind(StrEnum):
+    TOOL_CALL = "tool_call"
+    TOOL_RESULT = "tool_result"
+    MESSAGE = "message"
+    READ = "read"
+    FAILED = "failed"
+
+
+class DocumentId(StrEnum):
+    POLICY_WORDING = "policy_wording"
+    CLAIMS_MANUAL = "claims_manual"
+
+
+class TodoStatus(StrEnum):
+    TO_DO = "to_do"
+    IN_PROGRESS = "in_progress"
+    DONE = "done"
+    LEFT_FOR_HANDLER = "left_for_handler"
+
+
 Money = Annotated[float, Field(ge=0), AfterValidator(lambda amount: round(amount, 2))]
 Words = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
@@ -42,9 +71,9 @@ class NewDecision(BaseModel):
     @model_validator(mode="after")
     def payout_fits_decision(self) -> Self:
         """Approve needs a payout above zero; decline and refer need zero."""
-        if self.decision == "approve" and self.payout == 0:
+        if self.decision == DecisionKind.APPROVE and self.payout == 0:
             raise ValueError("An approval needs a payout above $0.00")
-        if self.decision != "approve" and self.payout != 0:
+        if self.decision != DecisionKind.APPROVE and self.payout != 0:
             raise ValueError(f"A decision to {self.decision} needs a payout of 0")
         return self
 

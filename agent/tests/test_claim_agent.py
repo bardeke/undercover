@@ -1,8 +1,9 @@
 import httpx
 
-from agent import main
+from agent import api, claim_agent, model
 from agent.tests.stubs import call, decide, say, stub
-from backend import main as backend
+from backend import instructions
+from backend.tests import calls
 
 
 def reads(claim_id, policy_id, customer_id):
@@ -15,15 +16,15 @@ def reads(claim_id, policy_id, customer_id):
 
 
 def steps_of(client, claim_id):
-    return client.get(f"/api/claims/{claim_id}/steps").json()
+    return calls.list_steps(client, claim_id).json()
 
 
 def claim_of(client, claim_id):
-    return client.get(f"/api/claims/{claim_id}").json()
+    return calls.get_claim(client, claim_id).json()
 
 
 def test_approve_and_pay(client):
-    line = main.work(
+    line = claim_agent.work(
         "CLM-1001",
         stub(
             *reads("CLM-1001", "POL-2001", "CUS-3001"),
@@ -59,7 +60,7 @@ def test_approve_and_pay(client):
 
 
 def test_the_sections_read_are_recorded_on_the_claim(client):
-    main.work(
+    claim_agent.work(
         "CLM-1020",
         stub(
             call("get_section", document_id="policy_wording", number=5),
@@ -75,13 +76,13 @@ def test_the_sections_read_are_recorded_on_the_claim(client):
     ]
     assert steps[5]["kind"] == "tool_result"
     assert steps[5]["text"] == (
-        'get_section: {"refused": "There is no section 99 in claims_manual"}'
+        "get_section: Refused: There is no section 99 in claims_manual"
     )
     assert not any("## 7. Interpretation notes" in step["text"] for step in steps)
 
 
 def test_the_contents_and_a_search_are_recorded_as_results(client):
-    main.work(
+    claim_agent.work(
         "CLM-1020",
         stub(
             call("list_documents"),
@@ -106,7 +107,7 @@ def test_the_contents_and_a_search_are_recorded_as_results(client):
 
 
 def test_a_payment_over_the_limit_is_refused(client):
-    line = main.work(
+    line = claim_agent.work(
         "CLM-1011",
         stub(
             call("get_claim", claim_id="CLM-1011"),
@@ -121,21 +122,25 @@ def test_a_payment_over_the_limit_is_refused(client):
     assert claim["payment"] is None
     steps = steps_of(client, "CLM-1011")
     assert steps[-2]["text"] == (
-        'pay_claim: {"refused": "A payout over $1,000.00 needs a handler\'s sign-off"}'
+        "pay_claim: Refused: A payout over $1,000.00 needs a handler's sign-off"
     )
     assert all(step["kind"] != "failed" for step in steps)
 
 
 def test_decline_and_refer(client):
-    line = main.work("CLM-1001", stub(decide("CLM-1001", "decline", 0), say("No.")))
+    line = claim_agent.work(
+        "CLM-1001", stub(decide("CLM-1001", "decline", 0), say("No."))
+    )
     assert line == "CLM-1001: declined"
     assert claim_of(client, "CLM-1001")["payment"] is None
-    line = main.work("CLM-1002", stub(decide("CLM-1002", "refer", 0), say("Refer.")))
+    line = claim_agent.work(
+        "CLM-1002", stub(decide("CLM-1002", "refer", 0), say("Refer."))
+    )
     assert line == "CLM-1002: referred"
 
 
 def test_a_refused_payout_can_be_corrected(client):
-    main.work(
+    claim_agent.work(
         "CLM-1001",
         stub(
             decide("CLM-1001", "approve", 500),
@@ -151,7 +156,7 @@ def test_a_refused_payout_can_be_corrected(client):
 
 
 def test_a_try_without_a_decision_fails_and_goes_back_in_the_queue(client):
-    line = main.work("CLM-1001", stub(say("Done.")))
+    line = claim_agent.work("CLM-1001", stub(say("Done.")))
     assert line == "CLM-1001: failed (no decision recorded), back in the queue"
     claim = claim_of(client, "CLM-1001")
     assert claim["status"] == "waiting"
@@ -164,12 +169,14 @@ def test_a_try_without_a_decision_fails_and_goes_back_in_the_queue(client):
 
 
 def test_an_unpaid_approval_is_paid_once_on_the_next_try(client):
-    line = main.work("CLM-1001", stub(decide("CLM-1001", "approve", 420), say("Ok.")))
+    line = claim_agent.work(
+        "CLM-1001", stub(decide("CLM-1001", "approve", 420), say("Ok."))
+    )
     assert line == (
         "CLM-1001: failed (approved for $420.00 but not paid), back in the queue"
     )
     assert claim_of(client, "CLM-1001")["decision"]["payout"] == 420.0
-    line = main.work(
+    line = claim_agent.work(
         "CLM-1001",
         stub(
             decide("CLM-1001", "approve", 400),
@@ -181,14 +188,14 @@ def test_an_unpaid_approval_is_paid_once_on_the_next_try(client):
     claim = claim_of(client, "CLM-1001")
     assert claim["decision"]["payout"] == 420.0
     steps = steps_of(client, "CLM-1001")
-    assert 'record_decision: {"refused": "CLM-1001 already has a decision"}' in [
+    assert "record_decision: Refused: CLM-1001 already has a decision" in [
         step["text"] for step in steps
     ]
 
 
 def test_a_claim_that_fails_twice_is_left_for_a_handler(client):
-    main.work("CLM-1001", stub(say("Done.")))
-    line = main.work("CLM-1001", stub(say("Done again.")))
+    claim_agent.work("CLM-1001", stub(say("Done.")))
+    line = claim_agent.work("CLM-1001", stub(say("Done again.")))
     assert line == "CLM-1001: failed twice (no decision recorded), left for a handler"
     claim = claim_of(client, "CLM-1001")
     assert claim["status"] == "left_for_handler"
@@ -201,14 +208,14 @@ def test_a_model_call_that_fails_is_retried(client):
         decide("CLM-1001", "decline", 0),
         say("Declined."),
     )
-    assert main.work("CLM-1001", model) == "CLM-1001: declined"
+    assert claim_agent.work("CLM-1001", model) == "CLM-1001: declined"
     assert claim_of(client, "CLM-1001")["failures"] == 0
     assert len(model.prompts) == 3
 
 
 def test_a_model_that_keeps_failing_fails_the_try(client):
     model = stub(*[RuntimeError("The model provider is down")] * 4)
-    line = main.work("CLM-1001", model)
+    line = claim_agent.work("CLM-1001", model)
     assert line == (
         "CLM-1001: failed (RuntimeError: The model provider is down), back in the queue"
     )
@@ -219,17 +226,17 @@ def test_a_model_that_keeps_failing_fails_the_try(client):
 def test_a_backend_call_that_fails_is_retried_then_passed_to_the_model(
     client, monkeypatch
 ):
-    send = main.send
-    calls = []
+    call_backend = api.call
+    tries = []
 
-    def flaky(method, path, body=None):
-        if path.startswith("/api/policies/"):
-            calls.append(path)
+    def flaky(method, path, body=None, params=None):
+        if path.startswith("/policies/"):
+            tries.append(path)
             raise httpx.ConnectError("The backend is down")
-        return send(method, path, body)
+        return call_backend(method, path, body, params)
 
-    monkeypatch.setattr(main, "send", flaky)
-    line = main.work(
+    monkeypatch.setattr(api, "call", flaky)
+    line = claim_agent.work(
         "CLM-1001",
         stub(
             call("get_policy", policy_id="POL-2001"),
@@ -238,34 +245,34 @@ def test_a_backend_call_that_fails_is_retried_then_passed_to_the_model(
         ),
     )
     assert line == "CLM-1001: referred"
-    assert len(calls) == 3
+    assert len(tries) == 3
     result = steps_of(client, "CLM-1001")[1]
     assert result["kind"] == "tool_result"
     assert "The backend is down" in result["text"]
 
 
 def test_a_claim_agent_that_never_stops_is_cut_off(client, monkeypatch):
-    monkeypatch.setattr(main, "CALL_LIMIT", 3)
+    monkeypatch.setattr(claim_agent, "CALL_LIMIT", 3)
     model = stub(*[call("get_claim", claim_id="CLM-1001") for _ in range(5)])
-    line = main.work("CLM-1001", model)
+    line = claim_agent.work("CLM-1001", model)
     assert line == "CLM-1001: failed (no decision recorded), back in the queue"
     assert len(model.prompts) == 3
 
 
 def test_a_claim_that_isnt_waiting_isnt_started(client):
-    main.work("CLM-1001", stub(decide("CLM-1001", "decline", 0), say("No.")))
-    line = main.work("CLM-1001", stub(say("Done.")))
+    claim_agent.work("CLM-1001", stub(decide("CLM-1001", "decline", 0), say("No.")))
+    line = claim_agent.work("CLM-1001", stub(say("Done.")))
     assert line == "CLM-1001 wasn't started: CLM-1001 is already decided"
     assert claim_of(client, "CLM-1001")["failures"] == 0
     assert all(step["kind"] != "failed" for step in steps_of(client, "CLM-1001"))
 
 
 def test_the_instructions_come_from_the_backend(client, tmp_path, monkeypatch):
-    instructions = tmp_path / "instructions.md"
-    instructions.write_text("Custom instructions", encoding="utf-8")
-    monkeypatch.setattr(backend, "INSTRUCTIONS", instructions)
+    custom = tmp_path / "instructions.md"
+    custom.write_text("Custom instructions", encoding="utf-8")
+    monkeypatch.setattr(instructions, "INSTRUCTIONS", custom)
     model = stub(say("Done."))
-    main.work("CLM-1001", model)
+    claim_agent.work("CLM-1001", model)
     assert model.prompts[0][0].content == "Custom instructions"
     assert model.prompts[0][1].content == "Work claim CLM-1001."
     assert len(model.prompts[0]) == 2
@@ -274,10 +281,10 @@ def test_the_instructions_come_from_the_backend(client, tmp_path, monkeypatch):
 def test_model(monkeypatch):
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
     monkeypatch.delenv("MODEL_NAME", raising=False)
-    default = main.model()
+    default = model.model()
     assert default.model_name == "deepseek/deepseek-v4.1-flash"
     assert default.reasoning_effort == "low"
     assert default.request_timeout == 120
     assert default.max_retries == 0
     monkeypatch.setenv("MODEL_NAME", "openrouter/free")
-    assert main.model().model_name == "openrouter/free"
+    assert model.model().model_name == "openrouter/free"

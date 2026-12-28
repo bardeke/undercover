@@ -1,29 +1,45 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
-import { afterEach, expect, it, vi } from "vitest";
-import type { Claim } from "./api";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import {
+  getClaim,
+  getClaimHistory,
+  getPolicy,
+  listHandlers,
+  listSteps,
+  type Claim,
+} from "./api";
 import { ClaimPage } from "./ClaimPage";
-import { approval, claim, history, policy, stubApi } from "./fixtures";
+import { approval, claim, history, policy } from "./fixtures";
+import { CLAIM_PAGE, claimPage } from "./paths";
+
+vi.mock("./api");
+
+beforeEach(() => {
+  vi.mocked(getPolicy).mockResolvedValue(policy);
+  vi.mocked(getClaimHistory).mockResolvedValue(history);
+  vi.mocked(listSteps).mockResolvedValue([]);
+  vi.mocked(listHandlers).mockResolvedValue([]);
+});
 
 afterEach(() => {
   cleanup();
-  vi.unstubAllGlobals();
+  vi.resetAllMocks();
 });
 
-function show(shown: Claim, overrides: Record<string, unknown> = {}) {
-  stubApi({
-    [`/api/claims/${shown.claim_id}`]: shown,
-    "/api/policies/POL-2001": policy,
-    "/api/customers/CUS-3001/history": history,
-    ...overrides,
-  });
+function open(claimId: string) {
   render(
-    <MemoryRouter initialEntries={[`/claims/${shown.claim_id}`]}>
+    <MemoryRouter initialEntries={[claimPage(claimId)]}>
       <Routes>
-        <Route path="/claims/:claimId" element={<ClaimPage />} />
+        <Route path={CLAIM_PAGE} element={<ClaimPage />} />
       </Routes>
     </MemoryRouter>,
   );
+}
+
+function show(shown: Claim) {
+  vi.mocked(getClaim).mockResolvedValue(shown);
+  open(shown.claim_id);
 }
 
 async function section(name: string) {
@@ -64,9 +80,11 @@ it("shows the policy and the customer's earlier claims", async () => {
 });
 
 it("says when the customer has no earlier claims", async () => {
-  show(claim(), {
-    "/api/customers/CUS-3001/history": { ...history, previous_claims: [] },
+  vi.mocked(getClaimHistory).mockResolvedValue({
+    ...history,
+    previous_claims: [],
   });
+  show(claim());
   const earlier = await section("Earlier claims");
   expect(earlier.getByText("No earlier claims.")).toBeDefined();
 });
@@ -139,13 +157,7 @@ it("highlights a referral and shows no payment", async () => {
 });
 
 it("says when the claim can't be loaded", async () => {
-  stubApi({});
-  render(
-    <MemoryRouter initialEntries={["/claims/CLM-9999"]}>
-      <Routes>
-        <Route path="/claims/:claimId" element={<ClaimPage />} />
-      </Routes>
-    </MemoryRouter>,
-  );
+  vi.mocked(getClaim).mockRejectedValue(new Error("Not found"));
+  open("CLM-9999");
   expect(await screen.findByText("Can't load CLM-9999.")).toBeDefined();
 });

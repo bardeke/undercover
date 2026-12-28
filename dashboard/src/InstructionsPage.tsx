@@ -1,8 +1,8 @@
-import type { Text } from "./api";
+import { getInstructions } from "./api";
 import { useApi } from "./useApi";
 
 export function InstructionsPage() {
-  const { data, failed } = useApi<Text>("/api/instructions");
+  const { data, failed } = useApi(getInstructions);
   return (
     <>
       <h1>The agent's instructions</h1>

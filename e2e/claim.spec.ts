@@ -1,27 +1,32 @@
 import { expect, test } from "@playwright/test";
-import { decide, start, step } from "./api";
+import {
+  INSTRUCTIONS_PAGE,
+  QUEUE_PAGE,
+  claimPage,
+} from "../dashboard/src/paths";
+import { getInstructions, recordDecision, recordStep, startClaim } from "./api";
 
 test("a step appears without reloading", async ({ page, request }) => {
-  await start(request, "CLM-1019");
-  await page.goto("/claims/CLM-1019");
+  await startClaim(request, "CLM-1019");
+  await page.goto(claimPage("CLM-1019"));
   const steps = page.getByRole("region", { name: "The agent's steps" });
   await expect(steps).toContainText("The agent hasn't worked this claim yet.");
 
-  await step(request, "CLM-1019", "Reading the claim for CLM-1019.");
+  await recordStep(request, "CLM-1019", "Reading the claim for CLM-1019.");
   await expect(steps.getByText("Reading the claim for CLM-1019.")).toBeVisible({
     timeout: 5000,
   });
 });
 
 test("the sections the agent read are listed", async ({ page, request }) => {
-  await start(request, "CLM-1015");
-  await step(
+  await startClaim(request, "CLM-1015");
+  await recordStep(
     request,
     "CLM-1015",
     "Claims manual, section 7: Interpretation notes",
     "read",
   );
-  await page.goto("/claims/CLM-1015");
+  await page.goto(claimPage("CLM-1015"));
   const reading = page.getByRole("region", { name: "What the agent read" });
   await expect(
     reading.getByText("Claims manual, section 7: Interpretation notes"),
@@ -32,10 +37,13 @@ test("a handler signs off a payout over the limit", async ({
   page,
   request,
 }) => {
-  await start(request, "CLM-1012");
-  await decide(request, "CLM-1012", { decision: "approve", payout: 1200 });
+  await startClaim(request, "CLM-1012");
+  await recordDecision(request, "CLM-1012", {
+    decision: "approve",
+    payout: 1200,
+  });
 
-  await page.goto("/claims/CLM-1012");
+  await page.goto(claimPage("CLM-1012"));
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "Waiting for sign-off",
   );
@@ -59,10 +67,10 @@ test("only a claim waiting for sign-off offers it", async ({
   page,
   request,
 }) => {
-  await start(request, "CLM-1020");
-  await decide(request, "CLM-1020", { decision: "decline", payout: 0 });
+  await startClaim(request, "CLM-1020");
+  await recordDecision(request, "CLM-1020", { decision: "decline", payout: 0 });
 
-  await page.goto("/claims/CLM-1020");
+  await page.goto(claimPage("CLM-1020"));
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "Decided",
   );
@@ -70,7 +78,7 @@ test("only a claim waiting for sign-off offers it", async ({
     page.getByRole("form", { name: "Handler sign-off" }),
   ).toBeHidden();
 
-  await page.goto("/claims/CLM-1025");
+  await page.goto(claimPage("CLM-1025"));
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "Waiting",
   );
@@ -80,12 +88,10 @@ test("only a claim waiting for sign-off offers it", async ({
 });
 
 test("the instructions page is read only", async ({ page, request }) => {
-  const instructions = (await (
-    await request.get("/api/instructions")
-  ).json()) as { markdown: string };
-  await page.goto("/");
+  const instructions = await getInstructions(request);
+  await page.goto(QUEUE_PAGE);
   await page.getByRole("link", { name: "Instructions" }).click();
-  await expect(page).toHaveURL(/\/instructions$/);
+  await expect(page).toHaveURL(new RegExp(`${INSTRUCTIONS_PAGE}$`));
   const panel = page.getByRole("region", { name: "Instructions" });
   await expect(panel).toHaveText(instructions.markdown);
   await expect(page.getByRole("textbox")).toHaveCount(0);
