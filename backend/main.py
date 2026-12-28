@@ -20,6 +20,7 @@ from backend.models import (
     Decision,
     Handler,
     NewDecision,
+    NewFailure,
     NewPayment,
     NewSignOff,
     NewStep,
@@ -51,6 +52,7 @@ BENEFIT_MAXIMUM = {
     "emergency_medical": "emergency_medical_max",
 }
 CAPPED_BY_TRIP_COST = {"trip_cancellation", "trip_interruption"}
+FAILURE_LIMIT = 2
 
 
 def money(amount: float) -> str:
@@ -242,17 +244,24 @@ def list_handlers(connection: Database) -> list[Handler]:
 
 @app.post("/api/claims/{claim_id}/start", operation_id="start_claim")
 def start_claim(claim_id: str, connection: Database) -> Claim:
-    """Mark a claim in progress, clearing any decision that hasn't been paid."""
+    """Mark a waiting claim in progress, keeping any decision from an earlier try."""
     claim = find_claim(connection, claim_id)
-    if claim.status not in ("waiting", "in_progress"):
+    if claim.status != "waiting":
         raise HTTPException(409, f"{claim_id} is {describe(claim.status)}")
     with connection:
         connection.execute(
-            "UPDATE claims SET status = 'in_progress', decision = NULL, payout = NULL,"
-            " reason = NULL, policy_section = NULL, decided_at = NULL"
-            " WHERE claim_id = ?",
-            (claim_id,),
+            "UPDATE claims SET status = 'in_progress' WHERE claim_id = ?", (claim_id,)
         )
+    return find_claim(connection, claim_id)
+
+
+@app.post("/api/claims/{claim_id}/failure", operation_id="fail_claim")
+def fail_claim(claim_id: str, failure: NewFailure, connection: Database) -> Claim:
+    """Record a failed try at a claim: back in the queue, or the second time, left."""
+    claim = find_claim(connection, claim_id)
+    if claim.status != "in_progress":
+        raise HTTPException(409, f"{claim_id} is {describe(claim.status)}")
+    record_failure(connection, claim, failure)
     return find_claim(connection, claim_id)
 
 
@@ -367,7 +376,35 @@ def describe(status: Status) -> str:
         "in_progress": "in progress",
         "waiting_for_sign_off": "waiting for sign-off",
         "decided": "already decided",
+        "left_for_handler": "left for a handler",
     }[status]
+
+
+def record_failure(
+    connection: sqlite3.Connection, claim: Claim, failure: NewFailure
+) -> None:
+    """Count a failed try, send the claim back or leave it, and record why."""
+    failures = claim.failures + 1
+    if failures < FAILURE_LIMIT:
+        status, text = (
+            "waiting",
+            f"Failed: {failure.reason}. Back in the queue to try again.",
+        )
+    else:
+        status, text = (
+            "left_for_handler",
+            f"Failed again: {failure.reason}. Left for a handler.",
+        )
+    with connection:
+        connection.execute(
+            "UPDATE claims SET status = ?, failures = ? WHERE claim_id = ?",
+            (status, failures, claim.claim_id),
+        )
+        connection.execute(
+            "INSERT INTO steps (claim_id, thread_id, kind, text, created_at)"
+            " VALUES (?, ?, 'failed', ?, ?)",
+            (claim.claim_id, failure.thread_id, text, now()),
+        )
 
 
 def payout_cap(connection: sqlite3.Connection, claim: Claim) -> tuple[float, str]:

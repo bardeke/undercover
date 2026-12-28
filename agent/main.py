@@ -2,6 +2,7 @@
 
 import json
 import os
+import uuid
 from collections.abc import Iterator
 from typing import Any, Literal
 from urllib.parse import urlencode
@@ -9,6 +10,12 @@ from urllib.parse import urlencode
 import httpx
 from dotenv import load_dotenv
 from langchain.agents import create_agent
+from langchain.agents.middleware import (
+    AgentMiddleware,
+    ModelCallLimitMiddleware,
+    ModelRetryMiddleware,
+    ToolRetryMiddleware,
+)
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, AnyMessage, ToolMessage
 from langchain_core.tools import tool
@@ -21,6 +28,9 @@ BACKEND_URL = "http://localhost:8000"
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 DEFAULT_MODEL = "deepseek/deepseek-v4.1-flash"
 DOCUMENT_NAMES = {"policy_wording": "Policy wording", "claims_manual": "Claims manual"}
+DONE = {"decline": "declined", "refer": "referred"}
+RETRY_DELAY = 1.0
+CALL_LIMIT = 30
 
 
 def backend() -> httpx.Client:
@@ -139,7 +149,24 @@ def model() -> ChatOpenAI:
         base_url=OPENROUTER_BASE_URL,
         api_key=SecretStr(os.environ["OPENROUTER_API_KEY"]),
         reasoning_effort=None if name else "low",
+        timeout=120,
+        max_retries=0,
     )
+
+
+Middleware = AgentMiddleware[Any, Any, Any]
+
+
+def retries() -> list[Middleware]:
+    """Retry a model call, then a backend call, that fails, waiting longer each time."""
+    return [
+        ModelRetryMiddleware(
+            max_retries=3, on_failure="error", initial_delay=RETRY_DELAY
+        ),
+        ToolRetryMiddleware(
+            max_retries=2, on_failure="continue", initial_delay=RETRY_DELAY
+        ),
+    ]
 
 
 def money(amount: float) -> str:
@@ -199,13 +226,31 @@ def unfinished(claim: dict[str, Any]) -> str | None:
     return f"approved for {money(claim['decision']['payout'])} but not paid"
 
 
-def run(
-    claim_id: str, thread_id: str, llm: BaseChatModel | None = None
-) -> dict[str, Any]:
-    """Work one claim, recording each step; return the claim as the agent left it."""
-    api("POST", f"/api/claims/{claim_id}/start")
+def report(claim: dict[str, Any], reason: str | None) -> str:
+    """Say in one line how a try at a claim ended."""
+    claim_id, status, decision = claim["claim_id"], claim["status"], claim["decision"]
+    if status == "waiting":
+        return f"{claim_id}: failed ({reason}), back in the queue"
+    if status == "left_for_handler":
+        return f"{claim_id}: failed twice ({reason}), left for a handler"
+    if status == "waiting_for_sign_off":
+        payout = money(decision["payout"])
+        return f"{claim_id}: approved for {payout}, waiting for sign-off"
+    if decision["decision"] == "approve":
+        return f"{claim_id}: approved, {money(claim['payment']['amount'])} paid"
+    return f"{claim_id}: {DONE[decision['decision']]}"
+
+
+def decide(claim_id: str, thread_id: str, llm: BaseChatModel | None) -> None:
+    """Run a new claim agent on one claim, recording each step on the claim."""
     instructions = api("GET", "/api/instructions")["markdown"]
-    agent = create_agent(llm or model(), tools=TOOLS, system_prompt=instructions)
+    middleware: list[Middleware] = [
+        *retries(),
+        ModelCallLimitMiddleware(run_limit=CALL_LIMIT, exit_behavior="end"),
+    ]
+    agent = create_agent(
+        llm or model(), tools=TOOLS, system_prompt=instructions, middleware=middleware
+    )
     updates = agent.stream(
         {"messages": [{"role": "user", "content": f"Work claim {claim_id}."}]},
         config={"configurable": {"thread_id": thread_id}},
@@ -214,8 +259,30 @@ def run(
     for message in messages(updates):
         for kind, text in steps(message):
             record(claim_id, thread_id, kind, text)
+
+
+def work(claim_id: str, llm: BaseChatModel | None = None) -> str:
+    """Work one claim from a clean start, and report how it ended in one line.
+
+    A try that leaves the claim in progress, or fails, is recorded as a failure,
+    which sends the claim back to the queue or, the second time, to a handler.
+    """
+    thread_id = str(uuid.uuid4())
+    started = send("POST", f"/api/claims/{claim_id}/start")
+    if started.is_client_error:
+        return f"{claim_id} wasn't started: {started.json()['detail']}"
+    started.raise_for_status()
+    problem = None
+    try:
+        decide(claim_id, thread_id, llm)
+    except Exception as error:  # one bad claim must never stop the run
+        problem = f"{type(error).__name__}: {error}"
     claim = api("GET", f"/api/claims/{claim_id}")
-    reason = unfinished(claim)
-    if reason:
-        record(claim_id, thread_id, "needs_attention", f"Needs attention: {reason}.")
-    return claim
+    reason = problem or unfinished(claim)
+    if claim["status"] == "in_progress":
+        claim = api(
+            "POST",
+            f"/api/claims/{claim_id}/failure",
+            {"thread_id": thread_id, "reason": reason},
+        )
+    return report(claim, reason)

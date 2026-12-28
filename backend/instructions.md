@@ -22,6 +22,8 @@ Read the claim first: it gives the ids of the policy and the customer. Then read
 
 The customer's claim history lists their earlier claims and their claims in the queue, with the date each was filed.
 
+A claim may already have a decision from an earlier try that didn't finish. Don't decide it again: if it's an approval that hasn't been paid, pay it, and otherwise there is nothing more to do.
+
 ## Deciding
 
 Approve, decline or refer as the manual's section on the three decisions explains. Refer only for the reasons it gives, and say in the reason what is needed and who should look at it.

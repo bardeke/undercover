@@ -77,6 +77,7 @@ CREATE TABLE claims (
     amount_claimed REAL NOT NULL,
     documents TEXT NOT NULL,
     status TEXT NOT NULL,
+    failures INTEGER NOT NULL DEFAULT 0,
     decision TEXT,
     payout REAL,
     reason TEXT,

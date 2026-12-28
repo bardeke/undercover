@@ -62,20 +62,71 @@ def test_a_claim_waiting_for_sign_off_cant_be_started(client):
     assert response.json()["detail"] == "CLM-1011 is waiting for sign-off"
 
 
-def test_restarting_a_stuck_claim_clears_its_unpaid_approval_and_keeps_its_steps(
-    client,
-):
-    start(client, "CLM-1001")
-    client.post(
-        "/api/claims/CLM-1001/steps",
-        json={"thread_id": "t1", "kind": "message", "text": "First run"},
+def fail(client, claim_id, reason="no decision recorded"):
+    return client.post(
+        f"/api/claims/{claim_id}/failure", json={"thread_id": "t1", "reason": reason}
     )
+
+
+def test_a_claim_in_progress_cant_be_started_again(client):
+    start(client, "CLM-1001")
+    response = start(client, "CLM-1001")
+    assert response.status_code == 409
+    assert response.json()["detail"] == "CLM-1001 is in progress"
+
+
+def test_a_failed_claim_goes_back_in_the_queue(client):
+    start(client, "CLM-1001")
+    claim = fail(client, "CLM-1001").json()
+    assert claim["status"] == "waiting"
+    assert claim["failures"] == 1
+    step = client.get("/api/claims/CLM-1001/steps").json()[-1]
+    assert step["kind"] == "failed"
+    assert step["thread_id"] == "t1"
+    assert step["text"] == (
+        "Failed: no decision recorded. Back in the queue to try again."
+    )
+
+
+def test_a_claim_that_fails_twice_is_left_for_a_handler(client):
+    start(client, "CLM-1001")
+    fail(client, "CLM-1001")
+    start(client, "CLM-1001")
+    claim = fail(client, "CLM-1001", "the model provider timed out").json()
+    assert claim["status"] == "left_for_handler"
+    assert claim["failures"] == 2
+    step = client.get("/api/claims/CLM-1001/steps").json()[-1]
+    assert step["text"] == (
+        "Failed again: the model provider timed out. Left for a handler."
+    )
+    response = start(client, "CLM-1001")
+    assert response.status_code == 409
+    assert response.json()["detail"] == "CLM-1001 is left for a handler"
+
+
+def test_only_a_claim_in_progress_can_fail(client):
+    response = fail(client, "CLM-1001")
+    assert response.status_code == 409
+    assert response.json()["detail"] == "CLM-1001 is waiting"
+    assert fail(client, "CLM-9999").status_code == 404
+    start(client, "CLM-1001")
+    assert client.post(
+        "/api/claims/CLM-1001/failure", json={"thread_id": "t1", "reason": " "}
+    ).status_code == (422)
+
+
+def test_an_unpaid_approval_survives_a_failure_and_is_paid_once(client):
+    start(client, "CLM-1001")
     decide(client, "CLM-1001", "approve", 420)
+    claim = fail(client, "CLM-1001", "approved for $420.00 but not paid").json()
+    assert claim["status"] == "waiting"
+    assert claim["decision"]["payout"] == 420.0
     claim = start(client, "CLM-1001").json()
     assert claim["status"] == "in_progress"
-    assert claim["decision"] is None
-    steps = client.get("/api/claims/CLM-1001/steps").json()
-    assert [step["text"] for step in steps] == ["First run"]
+    assert claim["decision"]["payout"] == 420.0
+    assert decide(client, "CLM-1001", "approve", 400).status_code == 409
+    assert pay(client, "CLM-1001", 420).json()["status"] == "decided"
+    assert pay(client, "CLM-1001", 420).status_code == 409
 
 
 def test_steps(client):

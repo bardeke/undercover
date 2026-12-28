@@ -1,8 +1,12 @@
 export type Status =
-  "waiting" | "in_progress" | "waiting_for_sign_off" | "decided";
+  | "waiting"
+  | "in_progress"
+  | "waiting_for_sign_off"
+  | "decided"
+  | "left_for_handler";
 export type DecisionKind = "approve" | "decline" | "refer";
 export type StepKind =
-  "tool_call" | "tool_result" | "message" | "read" | "needs_attention";
+  "tool_call" | "tool_result" | "message" | "read" | "failed";
 
 export interface Decision {
   decision: DecisionKind;
@@ -31,6 +35,7 @@ export interface ClaimSummary {
   amount_claimed: number;
   submitted_on: string;
   status: Status;
+  failures: number;
   decision: Decision | null;
   payment: Payment | null;
 }

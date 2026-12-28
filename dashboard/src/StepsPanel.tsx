@@ -7,7 +7,7 @@ const LABELS: Record<Step["kind"], string> = {
   tool_result: "Result",
   message: "Agent",
   read: "Read",
-  needs_attention: "Needs attention",
+  failed: "Failed",
 };
 
 function pretty(text: string): string {

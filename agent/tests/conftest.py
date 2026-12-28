@@ -13,3 +13,9 @@ def client(tmp_path, monkeypatch):
     seed()
     monkeypatch.setattr(main, "backend", lambda: TestClient(app))
     return TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def no_waiting(monkeypatch):
+    """Retry at once, so that tests of retries run fast."""
+    monkeypatch.setattr(main, "RETRY_DELAY", 0)

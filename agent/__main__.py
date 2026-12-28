@@ -1,21 +1,15 @@
 """Work the claims queue: `uv run -m agent` for every waiting claim, or name one."""
 
 import sys
-import uuid
-from typing import Any
 
-from agent.main import api, money, run, unfinished
+from agent.main import api, work
 
 
-def line(claim: dict[str, Any]) -> str:
-    """Describe where a claim stands in one line."""
-    decision = claim["decision"]
-    outcome = (
-        "no decision"
-        if decision is None
-        else f"{decision['decision']} {money(decision['payout'])}"
-    )
-    return f"{claim['claim_id']}  {claim['status']:<20}  {outcome}"
+def work_one(claim_id: str) -> None:
+    """Work one claim, and once more if it goes back in the queue."""
+    print(work(claim_id), flush=True)
+    if api("GET", f"/api/claims/{claim_id}")["status"] == "waiting":
+        print(work(claim_id), flush=True)
 
 
 def main(claim_ids: list[str]) -> None:
@@ -26,16 +20,8 @@ def main(claim_ids: list[str]) -> None:
     if not claim_ids:
         print("No claims waiting.")
         return
-    attention = []
     for claim_id in claim_ids:
-        claim = run(claim_id, str(uuid.uuid4()))
-        print(line(claim), flush=True)
-        reason = unfinished(claim)
-        if reason:
-            attention.append(f"{claim_id}: {reason}")
-    if attention:
-        print("\nNeeds attention:")
-        print("\n".join(attention))
+        work_one(claim_id)
 
 
 if __name__ == "__main__":

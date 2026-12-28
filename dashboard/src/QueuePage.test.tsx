@@ -45,6 +45,7 @@ const queue = [
     status: "decided",
     decision: { ...approval, decision: "decline", payout: 0 },
   }),
+  summary({ claim_id: "CLM-1007", status: "left_for_handler", failures: 2 }),
 ];
 
 function show(url = "/") {
@@ -100,12 +101,29 @@ it("counts the claims by status and by decision", async () => {
   expect(filters.getByRole("link", { name: "Approved 3" })).toBeDefined();
 });
 
+it("shows a claim left for a handler, highlighted", async () => {
+  show();
+  await screen.findByRole("link", { name: "CLM-1007" });
+  expect(row("CLM-1007").getByText("Left for a handler").className).toBe(
+    "badge left_for_handler",
+  );
+});
+
 describe("filters", () => {
   it("shows only the referrals", async () => {
     show("/?decision=refer");
     await screen.findByRole("link", { name: "CLM-1003" });
     expect(screen.queryByRole("link", { name: "CLM-1001" })).toBeNull();
     expect(screen.queryByRole("link", { name: "CLM-1002" })).toBeNull();
+  });
+
+  it("shows only the claims left for a handler", async () => {
+    show();
+    fireEvent.click(
+      await screen.findByRole("link", { name: "Left for a handler 1" }),
+    );
+    expect(screen.getByRole("link", { name: "CLM-1007" })).toBeDefined();
+    expect(screen.getAllByRole("row")).toHaveLength(2);
   });
 
   it("combines a status and a decision", async () => {

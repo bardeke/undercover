@@ -10,6 +10,7 @@ export function summary(overrides: Partial<ClaimSummary> = {}): ClaimSummary {
     amount_claimed: 420,
     submitted_on: "2026-06-24",
     status: "waiting",
+    failures: 0,
     decision: null,
     payment: null,
     ...overrides,

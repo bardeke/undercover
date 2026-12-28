@@ -40,8 +40,8 @@ const steps = [
   step(7, "message", "Approved CLM-1001 for $420.00."),
   step(
     8,
-    "needs_attention",
-    "Needs attention: approved for $420.00 but not paid.",
+    "failed",
+    "Failed: approved for $420.00 but not paid. Back in the queue to try again.",
   ),
 ];
 
@@ -95,13 +95,14 @@ it("lists each section the agent read, once and in order", async () => {
   expect(panel.getAllByText("Read")).toHaveLength(3);
 });
 
-it("highlights a step that needs attention", async () => {
+it("highlights a failed try", async () => {
   stubApi({ "/api/claims/CLM-1001/steps": steps });
   render(<StepsPanel claimId="CLM-1001" />);
   const text = await screen.findByText(
-    "Needs attention: approved for $420.00 but not paid.",
+    "Failed: approved for $420.00 but not paid. Back in the queue to try again.",
   );
-  expect(text.closest("li")?.className).toBe("needs_attention");
+  expect(text.closest("li")?.className).toBe("failed");
+  expect(screen.getByText("Failed")).toBeDefined();
 });
 
 it("says when the agent hasn't worked the claim", async () => {

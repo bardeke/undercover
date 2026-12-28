@@ -184,23 +184,23 @@ The document ids are `policy_wording` and `claims_manual`. A step's kind is now 
 
 **Success criteria**
 
-- [ ] `fail_claim` on CLM-1001 in progress sets it `waiting` with 1 failure, and adds the step "Failed: no decision recorded. Back in the queue to try again."
-- [ ] Started and failed again, it becomes `left_for_handler` with 2 failures, and the step says it's left for a handler. `start_claim` on it returns 409
-- [ ] `fail_claim` on a claim that isn't in progress returns 409; `start_claim` on a claim in progress returns 409
-- [ ] CLM-1001 approved at $420.00 and then failed goes back to waiting with the approval kept. `start_claim` keeps it, `record_decision` returns 409, `pay_claim` for $420.00 pays it, and a second `pay_claim` returns 409
-- [ ] Stub model that fails once: the call is retried, the claim is decided, and no failure is recorded
-- [ ] Stub model that fails on every call: `work` returns "CLM-1001: failed (…), back in the queue", and the claim is waiting with 1 failure and a "Failed" step
-- [ ] Stub test, an approval left unpaid: the first try fails with "approved for $420.00 but not paid"; the second try's attempt to decide again is refused; it pays, and the claim is paid once
-- [ ] Stub test, two failed tries: the claim is left for a handler, and the report says so
-- [ ] Stub test: a backend call that fails is retried, then its error goes to the model as the tool's result, and the run goes on
-- [ ] Stub test: a claim agent that never stops is cut off after 30 model calls, and the try counts as a failure
-- [ ] `work` on a decided claim reports why it wasn't started and records no failure
-- [ ] CLI test: `uv run -m agent CLM-1001` with a first try that fails and a second that succeeds prints both lines
-- [ ] vitest: the "Left for a handler" badge and filter, and the "Failed" step
-- [ ] e2e: CLM-1016, failed twice through the API, shows "Left for a handler" in the queue and under that filter, and its page shows both failures
-- [ ] Playwright MCP: the new badge is readable in light and dark mode
-- [ ] `npm run check:python`, `npm run check:ts` and `npm run e2e` pass
-- [ ] `docs/STATUS.md` updated, phase committed
+- [x] `fail_claim` on CLM-1001 in progress sets it `waiting` with 1 failure, and adds the step "Failed: no decision recorded. Back in the queue to try again."
+- [x] Started and failed again, it becomes `left_for_handler` with 2 failures, and the step says it's left for a handler. `start_claim` on it returns 409
+- [x] `fail_claim` on a claim that isn't in progress returns 409; `start_claim` on a claim in progress returns 409
+- [x] CLM-1001 approved at $420.00 and then failed goes back to waiting with the approval kept. `start_claim` keeps it, `record_decision` returns 409, `pay_claim` for $420.00 pays it, and a second `pay_claim` returns 409
+- [x] Stub model that fails once: the call is retried, the claim is decided, and no failure is recorded
+- [x] Stub model that fails on every call: `work` returns "CLM-1001: failed (…), back in the queue", and the claim is waiting with 1 failure and a "Failed" step
+- [x] Stub test, an approval left unpaid: the first try fails with "approved for $420.00 but not paid"; the second try's attempt to decide again is refused; it pays, and the claim is paid once
+- [x] Stub test, two failed tries: the claim is left for a handler, and the report says so
+- [x] Stub test: a backend call that fails is retried, then its error goes to the model as the tool's result, and the run goes on
+- [x] Stub test: a claim agent that never stops is cut off after 30 model calls, and the try counts as a failure
+- [x] `work` on a decided claim reports why it wasn't started and records no failure
+- [x] CLI test: `uv run -m agent CLM-1001` with a first try that fails and a second that succeeds prints both lines
+- [x] vitest: the "Left for a handler" badge and filter, and the "Failed" step
+- [x] e2e: CLM-1016, failed twice through the API, shows "Left for a handler" in the queue and under that filter, and its page shows both failures
+- [x] Playwright MCP: the new badge is readable in light and dark mode
+- [x] `npm run check:python`, `npm run check:ts` and `npm run e2e` pass
+- [x] `docs/STATUS.md` updated, phase committed
 
 ## Phase 3: Runs and the to-do list, in the backend and on the queue page
 

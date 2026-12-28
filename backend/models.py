@@ -10,9 +10,11 @@ from pydantic import (
     model_validator,
 )
 
-Status = Literal["waiting", "in_progress", "waiting_for_sign_off", "decided"]
+Status = Literal[
+    "waiting", "in_progress", "waiting_for_sign_off", "decided", "left_for_handler"
+]
 DecisionKind = Literal["approve", "decline", "refer"]
-StepKind = Literal["tool_call", "tool_result", "message", "read", "needs_attention"]
+StepKind = Literal["tool_call", "tool_result", "message", "read", "failed"]
 DocumentId = Literal["policy_wording", "claims_manual"]
 Money = Annotated[float, Field(ge=0), AfterValidator(lambda amount: round(amount, 2))]
 Words = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
@@ -44,6 +46,11 @@ class NewDecision(BaseModel):
         if self.decision != "approve" and self.payout != 0:
             raise ValueError(f"A decision to {self.decision} needs a payout of 0")
         return self
+
+
+class NewFailure(BaseModel):
+    thread_id: Words
+    reason: Words
 
 
 class NewPayment(BaseModel):
@@ -100,6 +107,7 @@ class ClaimSummary(BaseModel):
     amount_claimed: float
     submitted_on: str
     status: Status
+    failures: int
     decision: Decision | None
     payment: Payment | None
 

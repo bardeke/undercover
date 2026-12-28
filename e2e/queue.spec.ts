@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { decide, pay, start } from "./api";
+import { decide, fail, pay, start } from "./api";
 
 test("the queue lists the claims with their status", async ({ page }) => {
   await page.goto("/");
@@ -70,4 +70,34 @@ test("referred claims are found by the filter", async ({ page, request }) => {
   await page.goBack();
   await expect(page).toHaveURL(/decision=refer/);
   await expect(page.getByRole("row", { name: /CLM-1014/ })).toBeVisible();
+});
+
+test("a claim that fails twice is left for a handler", async ({
+  page,
+  request,
+}) => {
+  await start(request, "CLM-1016");
+  await fail(request, "CLM-1016", "no decision recorded");
+  await start(request, "CLM-1016");
+  await fail(request, "CLM-1016", "the model provider timed out");
+
+  await page.goto("/");
+  await expect(page.getByRole("row", { name: /CLM-1016/ })).toContainText(
+    "Left for a handler",
+  );
+  await page.getByRole("link", { name: /^Left for a handler \d+$/ }).click();
+  await expect(page).toHaveURL(/status=left_for_handler/);
+  await page.getByRole("link", { name: "CLM-1016" }).click();
+
+  const steps = page.getByRole("region", { name: "The agent's steps" });
+  await expect(
+    steps.getByText(
+      "Failed: no decision recorded. Back in the queue to try again.",
+    ),
+  ).toBeVisible();
+  await expect(
+    steps.getByText(
+      "Failed again: the model provider timed out. Left for a handler.",
+    ),
+  ).toBeVisible();
 });

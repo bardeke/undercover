@@ -3,71 +3,72 @@ import importlib
 cli = importlib.import_module("agent.__main__")
 
 
-def claim(claim_id, status, decision=None, payout=0.0):
-    return {
-        "claim_id": claim_id,
-        "status": status,
-        "decision": None
-        if decision is None
-        else {"decision": decision, "payout": payout},
-    }
-
-
-def worked(monkeypatch, queue, results):
+def worked(monkeypatch, queue, tries):
+    """Stub the backend and the claim agent: each claim's tries end as scripted."""
     done = []
-    monkeypatch.setattr(cli, "api", lambda method, path: queue)
+    statuses = {claim["claim_id"]: claim["status"] for claim in queue}
 
-    def run(claim_id, thread_id):
+    def api(method, path):
+        if path == "/api/claims":
+            return queue
+        return {"status": statuses[path.split("/")[-1]]}
+
+    def work(claim_id):
         done.append(claim_id)
-        return results.get(claim_id, claim(claim_id, "decided", "decline"))
+        line, statuses[claim_id] = tries[claim_id].pop(0)
+        return line
 
-    monkeypatch.setattr(cli, "run", run)
+    monkeypatch.setattr(cli, "api", api)
+    monkeypatch.setattr(cli, "work", work)
     return done
 
 
 def test_works_every_waiting_claim_in_queue_order(monkeypatch, capsys):
     queue = [
-        claim("CLM-1001", "waiting"),
-        claim("CLM-1002", "decided", "refer"),
-        claim("CLM-1003", "waiting"),
-        claim("CLM-1004", "in_progress"),
+        {"claim_id": "CLM-1001", "status": "waiting"},
+        {"claim_id": "CLM-1002", "status": "decided"},
+        {"claim_id": "CLM-1003", "status": "waiting"},
     ]
-    done = worked(monkeypatch, queue, {})
+    tries = {
+        "CLM-1001": [("CLM-1001: declined", "decided")],
+        "CLM-1003": [("CLM-1003: referred", "decided")],
+    }
+    done = worked(monkeypatch, queue, tries)
     cli.main([])
     assert done == ["CLM-1001", "CLM-1003"]
-    assert capsys.readouterr().out == (
-        "CLM-1001  decided               decline $0.00\n"
-        "CLM-1003  decided               decline $0.00\n"
-    )
+    assert capsys.readouterr().out == "CLM-1001: declined\nCLM-1003: referred\n"
 
 
-def test_works_one_named_claim(monkeypatch):
-    done = worked(monkeypatch, [], {})
-    cli.main(["CLM-1007"])
-    assert done == ["CLM-1007"]
-
-
-def test_lists_the_claims_that_need_attention(monkeypatch, capsys):
-    results = {
-        "CLM-1001": claim("CLM-1001", "in_progress", "approve", 420),
-        "CLM-1002": claim("CLM-1002", "in_progress"),
-        "CLM-1003": claim("CLM-1003", "waiting_for_sign_off", "approve", 1500),
+def test_a_named_claim_that_fails_is_tried_once_more(monkeypatch, capsys):
+    tries = {
+        "CLM-1007": [
+            ("CLM-1007: failed (no decision recorded), back in the queue", "waiting"),
+            ("CLM-1007: approved, $99.00 paid", "decided"),
+        ]
     }
-    worked(monkeypatch, [], results)
-    cli.main(["CLM-1001", "CLM-1002", "CLM-1003"])
+    done = worked(monkeypatch, [{"claim_id": "CLM-1007", "status": "waiting"}], tries)
+    cli.main(["CLM-1007"])
+    assert done == ["CLM-1007", "CLM-1007"]
     assert capsys.readouterr().out == (
-        "CLM-1001  in_progress           approve $420.00\n"
-        "CLM-1002  in_progress           no decision\n"
-        "CLM-1003  waiting_for_sign_off  approve $1,500.00\n"
-        "\n"
-        "Needs attention:\n"
-        "CLM-1001: approved for $420.00 but not paid\n"
-        "CLM-1002: no decision recorded\n"
+        "CLM-1007: failed (no decision recorded), back in the queue\n"
+        "CLM-1007: approved, $99.00 paid\n"
     )
+
+
+def test_a_named_claim_is_tried_at_most_twice(monkeypatch):
+    tries = {
+        "CLM-1007": [
+            ("CLM-1007: failed (…), back in the queue", "waiting"),
+            ("CLM-1007: failed (…), back in the queue", "waiting"),
+        ]
+    }
+    done = worked(monkeypatch, [{"claim_id": "CLM-1007", "status": "waiting"}], tries)
+    cli.main(["CLM-1007"])
+    assert done == ["CLM-1007", "CLM-1007"]
 
 
 def test_says_when_no_claims_are_waiting(monkeypatch, capsys):
-    done = worked(monkeypatch, [claim("CLM-1001", "decided", "decline")], {})
+    done = worked(monkeypatch, [{"claim_id": "CLM-1001", "status": "decided"}], {})
     cli.main([])
     assert done == []
     assert capsys.readouterr().out == "No claims waiting.\n"
