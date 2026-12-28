@@ -220,16 +220,16 @@ The document ids are `policy_wording` and `claims_manual`. A step's kind is now 
 
 **Success criteria**
 
-- [ ] `start_run` with cap 5 returns a run with cap 5, an empty to-do list and no finish time, and `get_current_run` returns it; before any run, `get_current_run` returns null; cap 0 returns 422, and cap null means the whole queue
-- [ ] `write_todos` replaces the list. A status other than the four returns 422, as does an empty item. A finished run returns 409, and an unknown run 404
-- [ ] `finish_run` records the summary and the time; finishing again returns 409
-- [ ] With CLM-1001 in progress, `start_run` finishes the earlier run, and CLM-1001 is waiting with 1 failure and a "Failed" step that says the run working it stopped
-- [ ] The OpenAPI test passes for the new operations
-- [ ] vitest: the run panel shows each item with its status, shows the summary once the run is finished, says "The agent hasn't run yet." with no run, and updates on the next poll
-- [ ] e2e, the only test that touches runs: a run started through the API, with three items, shows them on the queue page. An item changed to done shows without reloading, and the summary shows after `finish_run`
-- [ ] Playwright MCP: the run panel in light and dark mode, with all four statuses
-- [ ] `npm run check:python`, `npm run check:ts` and `npm run e2e` pass
-- [ ] `docs/STATUS.md` updated, phase committed
+- [x] `start_run` with cap 5 returns a run with cap 5, an empty to-do list and no finish time, and `get_current_run` returns it; before any run, `get_current_run` returns null; cap 0 returns 422, and cap null means the whole queue
+- [x] `write_todos` replaces the list. A status other than the four returns 422, as does an empty item. A finished run returns 409, and an unknown run 404
+- [x] `finish_run` records the summary and the time; finishing again returns 409
+- [x] With CLM-1001 in progress, `start_run` finishes the earlier run, and CLM-1001 is waiting with 1 failure and a "Failed" step that says the run working it stopped
+- [x] The OpenAPI test passes for the new operations
+- [x] vitest: the run panel shows each item with its status, shows the summary once the run is finished, says "The agent hasn't run yet." with no run, and updates on the next poll
+- [x] e2e, the only test that touches runs: a run started through the API, with three items, shows them on the queue page. An item changed to done shows without reloading, and the summary shows after `finish_run`
+- [x] Playwright MCP: the run panel in light and dark mode, with all four statuses
+- [x] `npm run check:python`, `npm run check:ts` and `npm run e2e` pass
+- [x] `docs/STATUS.md` updated, phase committed
 
 ## Phase 4: The queue agent, with a fresh helper for each claim
 

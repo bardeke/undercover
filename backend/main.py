@@ -22,12 +22,16 @@ from backend.models import (
     NewDecision,
     NewFailure,
     NewPayment,
+    NewRun,
     NewSignOff,
     NewStep,
+    NewSummary,
+    NewTodos,
     Payment,
     Plan,
     Policy,
     QueueClaim,
+    Run,
     Section,
     SectionTitle,
     SignOff,
@@ -367,6 +371,84 @@ def sign_off_claim(claim_id: str, sign_off: NewSignOff, connection: Database) ->
             (sign_off.handler_id, signed_off_at, signed_off_at, claim_id),
         )
     return find_claim(connection, claim_id)
+
+
+@app.post("/api/runs", operation_id="start_run")
+def start_run(new_run: NewRun, connection: Database) -> Run:
+    """Start a run of the agent, cleaning up after any run that stopped part way."""
+    with connection:
+        run_id = connection.execute(
+            "INSERT INTO runs (cap, started_at, todos) VALUES (?, ?, '[]')"
+            " RETURNING run_id",
+            (new_run.cap, now()),
+        ).fetchone()["run_id"]
+        connection.execute(
+            "UPDATE runs SET finished_at = ?, summary = 'Stopped before it finished.'"
+            " WHERE finished_at IS NULL AND run_id != ?",
+            (now(), run_id),
+        )
+    stuck = connection.execute(CLAIMS + "WHERE claims.status = 'in_progress'")
+    for row in stuck.fetchall():
+        record_failure(
+            connection,
+            Claim(**claim_fields(row)),
+            NewFailure(thread_id=f"run-{run_id}", reason="the run working it stopped"),
+        )
+    return find_run(connection, run_id)
+
+
+@app.get("/api/runs/current", operation_id="get_current_run")
+def get_current_run(connection: Database) -> Run | None:
+    """Get the latest run of the agent, with its to-do list, or null before any."""
+    row = connection.execute("SELECT * FROM runs ORDER BY run_id DESC").fetchone()
+    return None if row is None else run_fields(row)
+
+
+@app.put("/api/runs/{run_id}/todos", operation_id="write_todos")
+def write_todos(run_id: int, todos: NewTodos, connection: Database) -> Run:
+    """Replace the to-do list of a run that hasn't finished."""
+    unfinished_run(connection, run_id)
+    with connection:
+        connection.execute(
+            "UPDATE runs SET todos = ? WHERE run_id = ?",
+            (json.dumps(todos.model_dump()["todos"]), run_id),
+        )
+    return find_run(connection, run_id)
+
+
+@app.post("/api/runs/{run_id}/finish", operation_id="finish_run")
+def finish_run(run_id: int, summary: NewSummary, connection: Database) -> Run:
+    """Finish a run with its summary for the handlers."""
+    unfinished_run(connection, run_id)
+    with connection:
+        connection.execute(
+            "UPDATE runs SET finished_at = ?, summary = ? WHERE run_id = ?",
+            (now(), summary.summary, run_id),
+        )
+    return find_run(connection, run_id)
+
+
+def run_fields(row: sqlite3.Row) -> Run:
+    """Turn a row of the runs table into a run."""
+    return Run(**{**dict(row), "todos": json.loads(row["todos"])})
+
+
+def find_run(connection: sqlite3.Connection, run_id: int) -> Run:
+    """Return one run, or a 404 if there's no such run."""
+    row = connection.execute(
+        "SELECT * FROM runs WHERE run_id = ?", (run_id,)
+    ).fetchone()
+    if row is None:
+        raise HTTPException(404, f"There is no run {run_id}")
+    return run_fields(row)
+
+
+def unfinished_run(connection: sqlite3.Connection, run_id: int) -> Run:
+    """Return a run that hasn't finished, or a 409 if it has."""
+    run = find_run(connection, run_id)
+    if run.finished_at is not None:
+        raise HTTPException(409, f"Run {run_id} has finished")
+    return run
 
 
 def describe(status: Status) -> str:

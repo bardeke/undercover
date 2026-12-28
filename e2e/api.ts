@@ -1,7 +1,7 @@
 import type { APIRequestContext } from "@playwright/test";
 
 // Each test that changes a claim uses its own claim, so the tests can run in
-// parallel on one database. Claims no test changes: CLM-1001, CLM-1024, CLM-1025.
+// parallel on one database. Only e2e/run.spec.ts starts runs. Claims no test changes: CLM-1001, CLM-1024, CLM-1025.
 // Claims in use: CLM-1012, CLM-1013, CLM-1014, CLM-1015, CLM-1016, CLM-1019,
 // CLM-1020.
 
@@ -58,4 +58,17 @@ export async function step(
     kind,
     text,
   });
+}
+
+export async function startRun(request: APIRequestContext, cap: number) {
+  const response = await request.post("/api/runs", { data: { cap } });
+  return ((await response.json()) as { run_id: number }).run_id;
+}
+
+export async function writeTodos(
+  request: APIRequestContext,
+  runId: number,
+  todos: { text: string; status: string }[],
+) {
+  await request.put(`/api/runs/${String(runId)}/todos`, { data: { todos } });
 }

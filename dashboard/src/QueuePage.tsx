@@ -11,6 +11,7 @@ import {
   paymentLabel,
   words,
 } from "./format";
+import { RunPanel } from "./RunPanel";
 import { POLL_MS, useApi } from "./useApi";
 
 interface FilterProps {
@@ -91,6 +92,7 @@ export function QueuePage() {
   return (
     <>
       <h1>Claims queue</h1>
+      <RunPanel />
       <section className="panel filters" aria-label="Filters">
         <FilterRow
           name="status"

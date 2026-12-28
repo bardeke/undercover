@@ -7,6 +7,12 @@ export default defineConfig({
   outputDir: "e2e/test-results",
   reporter: "list",
   use: { baseURL: "http://localhost:5174" },
+  // Starting a run sends every claim in progress back to the queue, so the
+  // test that starts runs goes first, before the tests that start claims.
+  projects: [
+    { name: "runs", testMatch: "run.spec.ts" },
+    { name: "claims", testIgnore: "run.spec.ts", dependencies: ["runs"] },
+  ],
   webServer: [
     {
       command:

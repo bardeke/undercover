@@ -16,6 +16,7 @@ Status = Literal[
 DecisionKind = Literal["approve", "decline", "refer"]
 StepKind = Literal["tool_call", "tool_result", "message", "read", "failed"]
 DocumentId = Literal["policy_wording", "claims_manual"]
+TodoStatus = Literal["to_do", "in_progress", "done", "left_for_handler"]
 Money = Annotated[float, Field(ge=0), AfterValidator(lambda amount: round(amount, 2))]
 Words = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
@@ -51,6 +52,32 @@ class NewDecision(BaseModel):
 class NewFailure(BaseModel):
     thread_id: Words
     reason: Words
+
+
+class NewRun(BaseModel):
+    cap: Annotated[int, Field(ge=1)] | None
+
+
+class Todo(BaseModel):
+    text: Words
+    status: TodoStatus
+
+
+class NewTodos(BaseModel):
+    todos: list[Todo]
+
+
+class NewSummary(BaseModel):
+    summary: Words
+
+
+class Run(BaseModel):
+    run_id: int
+    cap: int | None
+    started_at: str
+    finished_at: str | None
+    summary: str | None
+    todos: list[Todo]
 
 
 class NewPayment(BaseModel):
