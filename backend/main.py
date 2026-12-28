@@ -10,12 +10,13 @@ from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, HTTPException
 
-from backend import db
+from backend import db, documents
 from backend.models import (
     AddOn,
     Claim,
     ClaimHistory,
     ClaimSummary,
+    Contents,
     Decision,
     Handler,
     NewDecision,
@@ -25,11 +26,15 @@ from backend.models import (
     Payment,
     Plan,
     Policy,
+    QueueClaim,
+    Section,
+    SectionTitle,
     SignOff,
     Status,
     Step,
     Text,
     Trip,
+    Words,
 )
 from backend.seed import DATA, seed
 
@@ -173,7 +178,7 @@ def get_policy(policy_id: str, connection: Database) -> Policy:
 
 @app.get("/api/customers/{customer_id}/history", operation_id="get_claim_history")
 def get_claim_history(customer_id: str, connection: Database) -> ClaimHistory:
-    """Get a customer's name and earlier claims, without their contact details."""
+    """Get a customer's earlier claims and claims in the queue, without contacts."""
     row = connection.execute(
         "SELECT customer_id, name, customer_since, previous_claims FROM customers"
         " WHERE customer_id = ?",
@@ -181,8 +186,17 @@ def get_claim_history(customer_id: str, connection: Database) -> ClaimHistory:
     ).fetchone()
     if row is None:
         raise HTTPException(404, f"There is no customer {customer_id}")
+    in_queue = connection.execute(
+        "SELECT claim_id, submitted_on, incident_date, claim_type, summary, status"
+        " FROM claims WHERE customer_id = ? ORDER BY submitted_on",
+        (customer_id,),
+    ).fetchall()
     return ClaimHistory(
-        **{**dict(row), "previous_claims": json.loads(row["previous_claims"])}
+        **{
+            **dict(row),
+            "previous_claims": json.loads(row["previous_claims"]),
+            "claims_in_queue": [QueueClaim(**dict(claim)) for claim in in_queue],
+        }
     )
 
 
@@ -195,10 +209,25 @@ def get_instructions() -> Text:
     return Text(markdown=INSTRUCTIONS.read_text(encoding="utf-8"))
 
 
-@app.get("/api/policy-wording", operation_id="get_policy_wording")
-def get_policy_wording() -> Text:
-    """Get the policy wording, in Markdown."""
-    return Text(markdown=(DATA / "policy_wording.md").read_text(encoding="utf-8"))
+@app.get("/api/documents", operation_id="list_documents")
+def list_documents() -> list[Contents]:
+    """List the policy wording and the claims manual, with their numbered sections."""
+    return [documents.contents(document_id) for document_id in documents.DOCUMENTS]
+
+
+@app.get("/api/documents/search", operation_id="search_documents")
+def search_documents(words: Words) -> list[SectionTitle]:
+    """Find the sections of the wording and the manual that contain every word given."""
+    return documents.search(words)
+
+
+@app.get("/api/documents/{document_id}/sections/{number}", operation_id="get_section")
+def get_section(document_id: str, number: int) -> Section:
+    """Get one section of the policy wording or the claims manual, in Markdown."""
+    for section in documents.every_section():
+        if (section.document_id, section.number) == (document_id, number):
+            return section
+    raise HTTPException(404, f"There is no section {number} in {document_id}")
 
 
 @app.get("/api/handlers", operation_id="list_handlers")

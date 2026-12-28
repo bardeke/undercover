@@ -2,7 +2,7 @@ export type Status =
   "waiting" | "in_progress" | "waiting_for_sign_off" | "decided";
 export type DecisionKind = "approve" | "decline" | "refer";
 export type StepKind =
-  "tool_call" | "tool_result" | "message" | "needs_attention";
+  "tool_call" | "tool_result" | "message" | "read" | "needs_attention";
 
 export interface Decision {
   decision: DecisionKind;

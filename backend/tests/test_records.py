@@ -92,16 +92,41 @@ def test_get_claim_history(client):
     history = client.get("/api/customers/CUS-3001/history").json()
     assert history["name"] == "Maya Patel"
     assert [claim["claim_id"] for claim in history["previous_claims"]] == ["CLM-0412"]
-    assert set(history) == {"customer_id", "name", "customer_since", "previous_claims"}
+    assert [claim["claim_id"] for claim in history["claims_in_queue"]] == ["CLM-1001"]
+    assert set(history) == {
+        "customer_id",
+        "name",
+        "customer_since",
+        "previous_claims",
+        "claims_in_queue",
+    }
+
+
+def test_the_claim_history_includes_the_customers_claims_in_the_queue(client):
+    history = client.get("/api/customers/CUS-3005/history").json()
+    assert history["previous_claims"] == []
+    assert history["claims_in_queue"] == [
+        {
+            "claim_id": "CLM-1005",
+            "submitted_on": "2026-07-14",
+            "incident_date": history["claims_in_queue"][0]["incident_date"],
+            "claim_type": "passport",
+            "summary": "Passport eaten by a giraffe at breakfast",
+            "status": "waiting",
+        },
+        {
+            "claim_id": "CLM-1006",
+            "submitted_on": "2026-08-25",
+            "incident_date": history["claims_in_queue"][1]["incident_date"],
+            "claim_type": "emergency_medical",
+            "summary": "Hit by a falling coconut while reading under a palm tree",
+            "status": "waiting",
+        },
+    ]
 
 
 def test_get_claim_history_not_found(client):
     assert client.get("/api/customers/CUS-9999/history").status_code == 404
-
-
-def test_get_policy_wording(client):
-    wording = client.get("/api/policy-wording").json()["markdown"]
-    assert wording.startswith("# UnderCover Travel Insurance: Policy Wording")
 
 
 def test_get_instructions(client):

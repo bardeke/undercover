@@ -6,6 +6,7 @@ const LABELS: Record<Step["kind"], string> = {
   tool_call: "Called",
   tool_result: "Result",
   message: "Agent",
+  read: "Read",
   needs_attention: "Needs attention",
 };
 
@@ -36,27 +37,53 @@ function StepText({ step }: Readonly<{ step: Step }>) {
   return <span>{step.text}</span>;
 }
 
+// Each section the agent read, once, in the order it first read them.
+function ReadingPanel({ steps }: Readonly<{ steps: Step[] }>) {
+  const read = [
+    ...new Set(
+      steps.filter((step) => step.kind === "read").map((step) => step.text),
+    ),
+  ];
+  return (
+    <section className="panel" aria-label="What the agent read">
+      <h2>What the agent read</h2>
+      {read.length === 0 ? (
+        <p className="muted">No sections read yet.</p>
+      ) : (
+        <ul className="reading">
+          {read.map((text) => (
+            <li key={text}>{text}</li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export function StepsPanel({ claimId }: Readonly<{ claimId: string }>) {
   const { data: steps } = useApi<Step[]>(
     `/api/claims/${claimId}/steps`,
     POLL_MS,
   );
   return (
-    <section className="panel" aria-label="The agent's steps">
-      <h2>The agent's steps</h2>
-      {!steps?.length ? (
-        <p className="muted">The agent hasn't worked this claim yet.</p>
-      ) : (
-        <ol className="steps">
-          {steps.map((step) => (
-            <li key={step.step_id} className={step.kind}>
-              <span className="when mono">{moment(step.created_at)}</span>
-              <span className="kind">{LABELS[step.kind]}</span>
-              <StepText step={step} />
-            </li>
-          ))}
-        </ol>
-      )}
-    </section>
+    <>
+      <ReadingPanel steps={steps ?? []} />
+      <section className="panel" aria-label="The agent's steps">
+        <h2>The agent's steps</h2>
+        {!steps?.length ? (
+          <p className="muted">The agent hasn't worked this claim yet.</p>
+        ) : (
+          <ol className="steps">
+            {steps.map((step) => (
+              <li key={step.step_id} className={step.kind}>
+                <span className="when mono">{moment(step.created_at)}</span>
+                <span className="kind">{LABELS[step.kind]}</span>
+                <StepText step={step} />
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+    </>
   );
 }

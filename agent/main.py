@@ -4,6 +4,7 @@ import json
 import os
 from collections.abc import Iterator
 from typing import Any, Literal
+from urllib.parse import urlencode
 
 import httpx
 from dotenv import load_dotenv
@@ -18,7 +19,8 @@ load_dotenv(override=True)
 
 BACKEND_URL = "http://localhost:8000"
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
-DEFAULT_MODEL = "openai/gpt-6-luna"
+DEFAULT_MODEL = "deepseek/deepseek-v4.1-flash"
+DOCUMENT_NAMES = {"policy_wording": "Policy wording", "claims_manual": "Claims manual"}
 
 
 def backend() -> httpx.Client:
@@ -62,14 +64,28 @@ def get_policy(policy_id: str) -> Any:
 
 @tool
 def get_claim_history(customer_id: str) -> Any:
-    """Get a customer's earlier claims."""
+    """Get a customer's earlier claims and their claims in the queue."""
     return ask("GET", f"/api/customers/{customer_id}/history")
 
 
 @tool
-def get_policy_wording() -> str:
-    """Get the policy wording, the contract that sets what UnderCover pays."""
-    return api("GET", "/api/policy-wording")["markdown"]
+def list_documents() -> Any:
+    """List the policy wording and the claims manual, with their numbered sections."""
+    return ask("GET", "/api/documents")
+
+
+@tool
+def search_documents(words: str) -> Any:
+    """Find the sections of the wording and the manual that contain every word given."""
+    return ask("GET", f"/api/documents/search?{urlencode({'words': words})}")
+
+
+@tool
+def get_section(
+    document_id: Literal["policy_wording", "claims_manual"], number: int
+) -> Any:
+    """Read one numbered section of the policy wording or the claims manual."""
+    return ask("GET", f"/api/documents/{document_id}/sections/{number}")
 
 
 @tool
@@ -107,14 +123,16 @@ TOOLS = [
     get_claim,
     get_policy,
     get_claim_history,
-    get_policy_wording,
+    list_documents,
+    search_documents,
+    get_section,
     record_decision,
     pay_claim,
 ]
 
 
 def model() -> ChatOpenAI:
-    """Return the model named in MODEL_NAME, or GPT-6 Luna by default."""
+    """Return the model named in MODEL_NAME, or DeepSeek V4.1 Flash by default."""
     name = os.getenv("MODEL_NAME")
     return ChatOpenAI(
         model=name or DEFAULT_MODEL,
@@ -129,10 +147,23 @@ def money(amount: float) -> str:
     return f"${amount:,.2f}"
 
 
+def result(message: ToolMessage) -> tuple[str, str]:
+    """Describe a tool's result as a step, or name the section the agent read."""
+    if message.name == "get_section":
+        section = json.loads(message.text)
+        if "markdown" in section:
+            document = DOCUMENT_NAMES[section["document_id"]]
+            return (
+                "read",
+                f"{document}, section {section['number']}: {section['title']}",
+            )
+    return "tool_result", f"{message.name}: {message.text}"
+
+
 def steps(message: AnyMessage) -> list[tuple[str, str]]:
     """Describe one message of the agent's run as steps for the dashboard."""
     if isinstance(message, ToolMessage):
-        return [("tool_result", f"{message.name}: {message.text}")]
+        return [result(message)]
     found: list[tuple[str, str]] = (
         [("message", str(message.text))] if message.text else []
     )

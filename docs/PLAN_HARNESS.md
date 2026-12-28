@@ -138,23 +138,23 @@ The document ids are `policy_wording` and `claims_manual`. A step's kind is now 
 
 **Success criteria**
 
-- [ ] `GET /api/documents` returns `policy_wording`, version 2026.1, with 12 sections from "1. Your plan" to "12. Definitions", and `claims_manual`, version 2026.2, with 14 sections from "1. Purpose and scope" to "14. Records"
-- [ ] A test joins each document's sections back together and gets the file exactly
-- [ ] `GET /api/documents/claims_manual/sections/9` returns the title "Repeat claims" and Markdown that starts `## 9. Repeat claims`; section 15, and the document `handbook`, return 404
-- [ ] `GET /api/documents/search?words=monkey` returns only section 7 of the manual; `words=Meals RECEIPTS` returns wording section 3 and manual sections 5 and 10
-- [ ] `GET /api/policy-wording` returns 404
-- [ ] `GET /api/customers/CUS-3005/history` lists CLM-1005 and CLM-1006 under `claims_in_queue`, with dates, types and status, and still has no contact details
-- [ ] A stub-model test reads wording section 5 and manual section 7: the claim's steps include the read steps "Policy wording, section 5: Baggage and Personal Effects" and "Claims manual, section 7: Interpretation notes", and no step holds a section's text
-- [ ] A stub-model test of the contents and a search records each as a tool call and its result
-- [ ] The model test: the default is `deepseek/deepseek-v4.1-flash` at low reasoning effort, and `MODEL_NAME` overrides it
-- [ ] `grep -rn "evals\|deepagents\|claude_agent_sdk" backend agent` finds nothing
-- [ ] vitest: the claim page lists the sections read, in order and each once, and the steps panel labels them "Read"
-- [ ] e2e: a read step recorded through the API on CLM-1015 shows under "What the agent read"
-- [ ] `docs/SPEC.md` no longer lists the manual under "Not for now", and says decisions follow the policy wording and the claims manual
-- [ ] Live, after `uv run -m backend.seed`: `uv run -m agent CLM-1020`, a claim where a monkey took the customer's sunglasses, ends decided or waiting for sign-off. Its steps show sections read from both documents. The report says which sections, and whether section 7 of the manual was one of them
-- [ ] Playwright MCP: CLM-1020's page shows "What the agent read" with those sections
-- [ ] `npm run check:python`, `npm run check:ts` and `npm run e2e` pass
-- [ ] `docs/STATUS.md` updated, phase committed
+- [x] `GET /api/documents` returns `policy_wording`, version 2026.1, with 12 sections from "1. Your plan" to "12. Definitions", and `claims_manual`, version 2026.2, with 14 sections from "1. Purpose and scope" to "14. Records"
+- [x] A test joins each document's sections back together and gets the file exactly
+- [x] `GET /api/documents/claims_manual/sections/9` returns the title "Repeat claims" and Markdown that starts `## 9. Repeat claims`; section 15, and the document `handbook`, return 404
+- [x] `GET /api/documents/search?words=monkey` returns only section 7 of the manual; `words=Meals RECEIPTS` returns wording section 3 and manual sections 5 and 10
+- [x] `GET /api/policy-wording` returns 404
+- [x] `GET /api/customers/CUS-3005/history` lists CLM-1005 and CLM-1006 under `claims_in_queue`, with dates, types and status, and still has no contact details
+- [x] A stub-model test reads wording section 5 and manual section 7: the claim's steps include the read steps "Policy wording, section 5: Baggage and Personal Effects" and "Claims manual, section 7: Interpretation notes", and no step holds a section's text
+- [x] A stub-model test of the contents and a search records each as a tool call and its result
+- [x] The model test: the default is `deepseek/deepseek-v4.1-flash` at low reasoning effort, and `MODEL_NAME` overrides it
+- [x] `grep -rn "evals\|deepagents\|claude_agent_sdk" backend agent` finds nothing
+- [x] vitest: the claim page lists the sections read, in order and each once, and the steps panel labels them "Read"
+- [x] e2e: a read step recorded through the API on CLM-1015 shows under "What the agent read"
+- [x] `docs/SPEC.md` no longer lists the manual under "Not for now", and says decisions follow the policy wording and the claims manual
+- [x] Live, after `uv run -m backend.seed`: `uv run -m agent CLM-1020`, a claim where a monkey took the customer's sunglasses, ends decided or waiting for sign-off. Its steps show sections read from both documents. The report says which sections, and whether section 7 of the manual was one of them
+- [x] Playwright MCP: CLM-1020's page shows "What the agent read" with those sections
+- [x] `npm run check:python`, `npm run check:ts` and `npm run e2e` pass
+- [x] `docs/STATUS.md` updated, phase committed
 
 ## Phase 2: Failed claims go back in the queue
 

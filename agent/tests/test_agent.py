@@ -1,3 +1,5 @@
+import itertools
+
 import pytest
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage
@@ -19,9 +21,13 @@ class StubModel(GenericFakeChatModel):
         return super()._generate(messages, stop, run_manager, **kwargs)
 
 
+CALL_IDS = itertools.count()
+
+
 def call(name, **args):
     return AIMessage(
-        content="", tool_calls=[{"name": name, "args": args, "id": f"call-{name}"}]
+        content="",
+        tool_calls=[{"name": name, "args": args, "id": f"call-{next(CALL_IDS)}"}],
     )
 
 
@@ -30,7 +36,7 @@ def reads(claim_id, policy_id, customer_id):
         call("get_claim", claim_id=claim_id),
         call("get_policy", policy_id=policy_id),
         call("get_claim_history", customer_id=customer_id),
-        call("get_policy_wording"),
+        call("get_section", document_id="policy_wording", number=3),
     ]
 
 
@@ -72,8 +78,8 @@ def test_approve_and_pay(client):
         ("tool_result", "get_policy"),
         ("tool_call", "get_claim_history"),
         ("tool_result", "get_claim_history"),
-        ("tool_call", "get_policy_wording"),
-        ("tool_result", "get_policy_wording"),
+        ("tool_call", "get_section"),
+        ("read", "Policy wording, section 3"),
         ("tool_call", "record_decision"),
         ("tool_result", "record_decision"),
         ("tool_call", "pay_claim"),
@@ -82,6 +88,56 @@ def test_approve_and_pay(client):
     ]
     assert steps[2]["text"] == 'get_policy(policy_id="POL-2001")'
     assert {step["thread_id"] for step in steps} == {"thread-1"}
+
+
+def test_the_sections_read_are_recorded_on_the_claim(client):
+    main.run(
+        "CLM-1020",
+        "thread-1",
+        stub(
+            call("get_section", document_id="policy_wording", number=5),
+            call("get_section", document_id="claims_manual", number=7),
+            call("get_section", document_id="claims_manual", number=99),
+            AIMessage(content="Read."),
+        ),
+    )
+    steps = client.get("/api/claims/CLM-1020/steps").json()
+    assert [step["text"] for step in steps if step["kind"] == "read"] == [
+        "Policy wording, section 5: Baggage and Personal Effects",
+        "Claims manual, section 7: Interpretation notes",
+    ]
+    assert steps[5] == {
+        **steps[5],
+        "kind": "tool_result",
+        "text": 'get_section: {"refused": "There is no section 99 in claims_manual"}',
+    }
+    assert not any("## 7. Interpretation notes" in step["text"] for step in steps)
+
+
+def test_the_contents_and_a_search_are_recorded_as_results(client):
+    main.run(
+        "CLM-1020",
+        "thread-1",
+        stub(
+            call("list_documents"),
+            call("search_documents", words="monkey"),
+            AIMessage(content="Looked."),
+        ),
+    )
+    steps = client.get("/api/claims/CLM-1020/steps").json()
+    assert [step["kind"] for step in steps[:4]] == [
+        "tool_call",
+        "tool_result",
+        "tool_call",
+        "tool_result",
+    ]
+    assert steps[0]["text"] == "list_documents()"
+    assert steps[1]["text"].startswith('list_documents: [{"document_id": "policy_')
+    assert steps[2]["text"] == 'search_documents(words="monkey")'
+    assert steps[3]["text"] == (
+        'search_documents: [{"document_id": "claims_manual", "number": 7,'
+        ' "title": "Interpretation notes"}]'
+    )
 
 
 def test_a_payment_over_the_limit_is_refused(client):
@@ -174,6 +230,8 @@ def test_a_decided_claim_cant_be_run_again(client):
 def test_model_name(monkeypatch):
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
     monkeypatch.delenv("MODEL_NAME", raising=False)
-    assert main.model().model_name == "openai/gpt-6-luna"
+    default = main.model()
+    assert default.model_name == "deepseek/deepseek-v4.1-flash"
+    assert default.reasoning_effort == "low"
     monkeypatch.setenv("MODEL_NAME", "openrouter/free")
     assert main.model().model_name == "openrouter/free"

@@ -358,6 +358,15 @@ dd {
   color: #ffffff;
 }
 
+.reading {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+.steps .read .kind {
+  color: var(--link);
+}
+
 .steps code {
   overflow-wrap: anywhere;
 }

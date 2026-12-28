@@ -13,6 +13,21 @@ test("a step appears without reloading", async ({ page, request }) => {
   });
 });
 
+test("the sections the agent read are listed", async ({ page, request }) => {
+  await start(request, "CLM-1015");
+  await step(
+    request,
+    "CLM-1015",
+    "Claims manual, section 7: Interpretation notes",
+    "read",
+  );
+  await page.goto("/claims/CLM-1015");
+  const reading = page.getByRole("region", { name: "What the agent read" });
+  await expect(
+    reading.getByText("Claims manual, section 7: Interpretation notes"),
+  ).toBeVisible();
+});
+
 test("a handler signs off a payout over the limit", async ({
   page,
   request,

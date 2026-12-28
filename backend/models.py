@@ -12,7 +12,8 @@ from pydantic import (
 
 Status = Literal["waiting", "in_progress", "waiting_for_sign_off", "decided"]
 DecisionKind = Literal["approve", "decline", "refer"]
-StepKind = Literal["tool_call", "tool_result", "message", "needs_attention"]
+StepKind = Literal["tool_call", "tool_result", "message", "read", "needs_attention"]
+DocumentId = Literal["policy_wording", "claims_manual"]
 Money = Annotated[float, Field(ge=0), AfterValidator(lambda amount: round(amount, 2))]
 Words = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
@@ -165,11 +166,39 @@ class PreviousClaim(BaseModel):
     amount_paid: float
 
 
+class QueueClaim(BaseModel):
+    claim_id: str
+    submitted_on: str
+    incident_date: str
+    claim_type: str
+    summary: str
+    status: Status
+
+
 class ClaimHistory(BaseModel):
     customer_id: str
     name: str
     customer_since: str
     previous_claims: list[PreviousClaim]
+    claims_in_queue: list[QueueClaim]
+
+
+class SectionTitle(BaseModel):
+    document_id: DocumentId
+    number: int
+    title: str
+
+
+class Section(SectionTitle):
+    markdown: str
+
+
+class Contents(BaseModel):
+    document_id: DocumentId
+    title: str
+    version: str
+    introduction: str
+    sections: list[SectionTitle]
 
 
 class Text(BaseModel):

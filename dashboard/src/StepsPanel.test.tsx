@@ -33,10 +33,13 @@ const steps = [
     "tool_result",
     'get_policy: {"policy_id": "POL-2001", "plan": "premium"}',
   ),
-  step(3, "tool_result", "get_policy_wording: # UnderCover Travel Insurance"),
-  step(4, "message", "Approved CLM-1001 for $420.00."),
+  step(3, "tool_result", "get_claim: # A claim in plain text"),
+  step(4, "read", "Claims manual, section 7: Interpretation notes"),
+  step(5, "read", "Policy wording, section 5: Baggage and Personal Effects"),
+  step(6, "read", "Claims manual, section 7: Interpretation notes"),
+  step(7, "message", "Approved CLM-1001 for $420.00."),
   step(
-    5,
+    8,
     "needs_attention",
     "Needs attention: approved for $420.00 but not paid.",
   ),
@@ -59,7 +62,7 @@ it("shows each step the agent took", async () => {
 it("folds a tool's result away, laid out when it's JSON", async () => {
   stubApi({ "/api/claims/CLM-1001/steps": steps });
   const { container } = render(<StepsPanel claimId="CLM-1001" />);
-  await screen.findByText("get_policy_wording");
+  await screen.findByText("get_claim");
   const results = container.querySelectorAll("details");
   expect(results).toHaveLength(2);
   expect(results[0].querySelector("summary")?.textContent).toBe(
@@ -69,8 +72,27 @@ it("folds a tool's result away, laid out when it's JSON", async () => {
     '{\n  "policy_id": "POL-2001",\n  "plan": "premium"\n}',
   );
   expect(results[1].querySelector("pre")?.textContent).toBe(
-    "# UnderCover Travel Insurance",
+    "# A claim in plain text",
   );
+});
+
+it("lists each section the agent read, once and in order", async () => {
+  stubApi({ "/api/claims/CLM-1001/steps": steps });
+  render(<StepsPanel claimId="CLM-1001" />);
+  const reading = within(
+    await screen.findByRole("region", { name: "What the agent read" }),
+  );
+  await reading.findByText("Claims manual, section 7: Interpretation notes");
+  expect(
+    reading.getAllByRole("listitem").map((item) => item.textContent),
+  ).toEqual([
+    "Claims manual, section 7: Interpretation notes",
+    "Policy wording, section 5: Baggage and Personal Effects",
+  ]);
+  const panel = within(
+    screen.getByRole("region", { name: "The agent's steps" }),
+  );
+  expect(panel.getAllByText("Read")).toHaveLength(3);
 });
 
 it("highlights a step that needs attention", async () => {
@@ -88,6 +110,7 @@ it("says when the agent hasn't worked the claim", async () => {
   expect(
     await screen.findByText("The agent hasn't worked this claim yet."),
   ).toBeDefined();
+  expect(screen.getByText("No sections read yet.")).toBeDefined();
 });
 
 it("shows new steps as the agent works", async () => {
