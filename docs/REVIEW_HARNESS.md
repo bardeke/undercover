@@ -18,10 +18,10 @@ The code meets the written standards closely. The fixes below cover what the sta
 
 **Done when.**
 
-- [ ] None of the claim agent's tools has a `claim_id`, `policy_id` or `customer_id` input; the tool schemas the model sees confirm it
-- [ ] A stub-model test runs one claim while a second claim is in progress, and the decision and payment land on the claim the agent was given; the other claim is unchanged
-- [ ] Existing stub-model tests are updated to the new tool inputs and pass
-- [ ] The instructions page still matches `backend/instructions/claim.md`
+- [x] None of the claim agent's tools has a `claim_id`, `policy_id` or `customer_id` input; the tool schemas the model sees confirm it
+- [x] A stub-model test runs one claim while a second claim is in progress, and the decision and payment land on the claim the agent was given; the other claim is unchanged
+- [x] Existing stub-model tests are updated to the new tool inputs and pass
+- [x] The instructions page still matches `backend/instructions/claim.md`
 
 ### 2. Rules on stored data are enforced in the write, not in a check before it
 

@@ -6,11 +6,11 @@ from backend import instructions
 from backend.tests import calls
 
 
-def reads(claim_id, policy_id, customer_id):
+def reads():
     return [
-        call("get_claim", claim_id=claim_id),
-        call("get_policy", policy_id=policy_id),
-        call("get_claim_history", customer_id=customer_id),
+        call("get_claim"),
+        call("get_policy"),
+        call("get_claim_history"),
         call("get_section", document_id="policy_wording", number=3),
     ]
 
@@ -27,9 +27,9 @@ def test_approve_and_pay(client):
     line = claim_agent.work(
         "CLM-1001",
         stub(
-            *reads("CLM-1001", "POL-2001", "CUS-3001"),
-            decide("CLM-1001", "approve", 420),
-            call("pay_claim", claim_id="CLM-1001", amount=420),
+            *reads(),
+            decide("approve", 420),
+            call("pay_claim", amount=420),
             say("Approved CLM-1001 for $420.00."),
         ),
     )
@@ -55,8 +55,56 @@ def test_approve_and_pay(client):
         ("tool_result", "pay_claim"),
         ("message", "Approved CLM-1001 for $420.00."),
     ]
-    assert steps[2]["text"] == 'get_policy(policy_id="POL-2001")'
+    assert steps[2]["text"] == "get_policy()"
+    assert '"policy_id": "POL-2001"' in steps[3]["text"]
+    assert '"customer_id": "CUS-3001"' in steps[5]["text"]
     assert len({step["thread_id"] for step in steps}) == 1
+
+
+def test_the_tools_take_no_ids_from_the_model(client):
+    model = stub(say("Done."))
+    claim_agent.work("CLM-1001", model)
+    inputs = {
+        each["function"]["name"]: set(each["function"]["parameters"]["properties"])
+        for each in model.tools
+    }
+    assert inputs == {
+        "get_claim": set(),
+        "get_policy": set(),
+        "get_claim_history": set(),
+        "list_documents": set(),
+        "search_documents": {"words"},
+        "get_section": {"document_id", "number"},
+        "record_decision": {"decision", "payout", "reason", "policy_section"},
+        "pay_claim": {"amount"},
+    }
+
+
+def test_a_decision_lands_on_the_claim_given_while_another_is_in_progress(client):
+    calls.start_claim(client, "CLM-1002")
+    reason = "The reason."
+    line = claim_agent.work(
+        "CLM-1001",
+        stub(
+            call(
+                "record_decision",
+                claim_id="CLM-1002",
+                decision="approve",
+                payout=420,
+                reason=reason,
+                policy_section="Section 3, Trip Delay",
+            ),
+            call("pay_claim", claim_id="CLM-1002", amount=420),
+            say("Approved."),
+        ),
+    )
+    assert line == "CLM-1001: approved, $420.00 paid"
+    assert claim_of(client, "CLM-1001")["payment"]["amount"] == 420.0
+    other = claim_of(client, "CLM-1002")
+    assert other["status"] == "in_progress"
+    assert other["decision"] is None
+    assert other["payment"] is None
+    assert steps_of(client, "CLM-1002") == []
 
 
 def test_the_sections_read_are_recorded_on_the_claim(client):
@@ -110,9 +158,9 @@ def test_a_payment_over_the_limit_is_refused(client):
     line = claim_agent.work(
         "CLM-1011",
         stub(
-            call("get_claim", claim_id="CLM-1011"),
-            decide("CLM-1011", "approve", 1500),
-            call("pay_claim", claim_id="CLM-1011", amount=1500),
+            call("get_claim"),
+            decide("approve", 1500),
+            call("pay_claim", amount=1500),
             say("Approved; it waits for sign-off."),
         ),
     )
@@ -128,14 +176,10 @@ def test_a_payment_over_the_limit_is_refused(client):
 
 
 def test_decline_and_refer(client):
-    line = claim_agent.work(
-        "CLM-1001", stub(decide("CLM-1001", "decline", 0), say("No."))
-    )
+    line = claim_agent.work("CLM-1001", stub(decide("decline", 0), say("No.")))
     assert line == "CLM-1001: declined"
     assert claim_of(client, "CLM-1001")["payment"] is None
-    line = claim_agent.work(
-        "CLM-1002", stub(decide("CLM-1002", "refer", 0), say("Refer."))
-    )
+    line = claim_agent.work("CLM-1002", stub(decide("refer", 0), say("Refer.")))
     assert line == "CLM-1002: referred"
 
 
@@ -143,9 +187,9 @@ def test_a_refused_payout_can_be_corrected(client):
     claim_agent.work(
         "CLM-1001",
         stub(
-            decide("CLM-1001", "approve", 500),
-            decide("CLM-1001", "approve", 370),
-            call("pay_claim", claim_id="CLM-1001", amount=370),
+            decide("approve", 500),
+            decide("approve", 370),
+            call("pay_claim", amount=370),
             say("Approved."),
         ),
     )
@@ -169,9 +213,7 @@ def test_a_try_without_a_decision_fails_and_goes_back_in_the_queue(client):
 
 
 def test_an_unpaid_approval_is_paid_once_on_the_next_try(client):
-    line = claim_agent.work(
-        "CLM-1001", stub(decide("CLM-1001", "approve", 420), say("Ok."))
-    )
+    line = claim_agent.work("CLM-1001", stub(decide("approve", 420), say("Ok.")))
     assert line == (
         "CLM-1001: failed (approved for $420.00 but not paid), back in the queue"
     )
@@ -179,8 +221,8 @@ def test_an_unpaid_approval_is_paid_once_on_the_next_try(client):
     line = claim_agent.work(
         "CLM-1001",
         stub(
-            decide("CLM-1001", "approve", 400),
-            call("pay_claim", claim_id="CLM-1001", amount=420),
+            decide("approve", 400),
+            call("pay_claim", amount=420),
             say("Paid."),
         ),
     )
@@ -205,7 +247,7 @@ def test_a_claim_that_fails_twice_is_left_for_a_handler(client):
 def test_a_model_call_that_fails_is_retried(client):
     model = stub(
         RuntimeError("The model provider timed out"),
-        decide("CLM-1001", "decline", 0),
+        decide("decline", 0),
         say("Declined."),
     )
     assert claim_agent.work("CLM-1001", model) == "CLM-1001: declined"
@@ -239,8 +281,8 @@ def test_a_backend_call_that_fails_is_retried_then_passed_to_the_model(
     line = claim_agent.work(
         "CLM-1001",
         stub(
-            call("get_policy", policy_id="POL-2001"),
-            decide("CLM-1001", "refer", 0),
+            call("get_policy"),
+            decide("refer", 0),
             say("Referred."),
         ),
     )
@@ -253,14 +295,14 @@ def test_a_backend_call_that_fails_is_retried_then_passed_to_the_model(
 
 def test_a_claim_agent_that_never_stops_is_cut_off(client, monkeypatch):
     monkeypatch.setattr(claim_agent, "CALL_LIMIT", 3)
-    model = stub(*[call("get_claim", claim_id="CLM-1001") for _ in range(5)])
+    model = stub(*[call("get_claim") for _ in range(5)])
     line = claim_agent.work("CLM-1001", model)
     assert line == "CLM-1001: failed (no decision recorded), back in the queue"
     assert len(model.prompts) == 3
 
 
 def test_a_claim_that_isnt_waiting_isnt_started(client):
-    claim_agent.work("CLM-1001", stub(decide("CLM-1001", "decline", 0), say("No.")))
+    claim_agent.work("CLM-1001", stub(decide("decline", 0), say("No.")))
     line = claim_agent.work("CLM-1001", stub(say("Done.")))
     assert line == "CLM-1001 wasn't started: CLM-1001 is already decided"
     assert claim_of(client, "CLM-1001")["failures"] == 0

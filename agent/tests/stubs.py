@@ -5,21 +5,27 @@ import itertools
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
+from langchain_core.utils.function_calling import convert_to_openai_tool
 
 CALL_IDS = itertools.count()
 
 
 class StubModel(BaseChatModel):
-    """A chat model that gives scripted replies, or raises scripted errors."""
+    """A chat model that gives scripted replies, or raises scripted errors.
+
+    It keeps the prompts it was given, and the tools as a real model would see them.
+    """
 
     replies: list
     prompts: list = []
+    tools: list = []
 
     @property
     def _llm_type(self):
         return "stub"
 
     def bind_tools(self, tools, **kwargs):
+        self.tools = [convert_to_openai_tool(each) for each in tools]
         return self
 
     def _generate(self, messages, stop=None, run_manager=None, **kwargs):
@@ -41,10 +47,9 @@ def call(name, **args):
     )
 
 
-def decide(claim_id, decision, payout):
+def decide(decision, payout):
     return call(
         "record_decision",
-        claim_id=claim_id,
         decision=decision,
         payout=payout,
         reason="The reason.",

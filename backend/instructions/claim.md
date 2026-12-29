@@ -18,7 +18,7 @@ You aren't given these documents whole. Look up what you need, the way a handler
 
 ## Working a claim
 
-Read the claim first: it gives the ids of the policy and the customer. Then read section 4 of the claims manual, Working a claim, and work the claim in the order it gives. At each step, find and read the sections of the wording and the manual that apply, rather than relying on what you remember. When something about the claim is unusual, search for it: the manual covers many situations the wording doesn't.
+The tools work on the claim you are given: `get_claim` reads it, `get_policy` its policy and `get_claim_history` the customer's claim history. Read the claim first. Then read section 4 of the claims manual, Working a claim, and work the claim in the order it gives. At each step, find and read the sections of the wording and the manual that apply, rather than relying on what you remember. When something about the claim is unusual, search for it: the manual covers many situations the wording doesn't.
 
 The customer's claim history lists their earlier claims and their claims in the queue, with the date each was filed.
 

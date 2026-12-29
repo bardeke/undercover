@@ -7,7 +7,7 @@ from backend.tests import calls
 
 
 def declines(claim_id):
-    return stub(decide(claim_id, "decline", 0), say("Declined."))
+    return stub(decide("decline", 0), say("Declined."))
 
 
 def fails(times=4):
