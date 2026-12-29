@@ -58,3 +58,4 @@ On December 14, 2026, `openai/gpt-6-luna` worked all 25 claims in 2 minutes 12 s
 - A referral needs a handler, but nothing assigns it to one; the "Referred" filter is how the team finds them.
 - A handler can't refuse a sign-off or change the agent's decision. This waits on the head of claims operations (see `docs/PLAN.md`).
 - A claim left for a handler can't be sent back to the agent.
+- Amounts are stored as `REAL` and handled as floats, rounded to cents, not as whole cents (standard 15). The review in `docs/REVIEW_HARNESS.md` leaves the move until the database moves to Supabase; new money code follows the standard.

@@ -15,3 +15,11 @@
 10. Use the framework's own way before writing your own: FastAPI dependencies and models, LangChain's agents and tools with `ToolRuntime` for what a tool needs to know, LangChain middleware for what happens around model and tool calls, and React's hooks and shared components. Check the documentation for the installed version.
 11. A function does one job. Split one that mixes levels of detail, such as setting up a run, driving the agent and reporting the result.
 12. When you extend code, bring it up to these standards first. Never copy a pattern they rule out.
+
+## Correctness
+
+13. **The code supplies what it already knows.** A tool takes from the model only what the model has to decide. Ids, the current claim and the current run come from `ToolRuntime`.
+14. **A rule on stored data is enforced in the write.** Put the condition in the `UPDATE`'s `WHERE` clause, or in a constraint. Never rely on a check made just before the write.
+15. **Money is exact.** Store and compare whole cents, or use `Decimal`. Format amounts in one place per program.
+16. **Types are written once.** In Python, no `Any` outside the code that turns JSON into typed objects. The API client returns typed models. The dashboard's types are generated from the backend's OpenAPI.
+17. **No side effects on import.** Settings, files and `.env` are read when a function asks for them, not when a module is imported.
