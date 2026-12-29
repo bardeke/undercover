@@ -42,7 +42,9 @@ The trial took three capped runs of five claims, each after reseeding, $0.0565 i
 - Run 2 (1 minute 22 seconds, $0.0174): CLM-1001 to CLM-1005 in queue order, four approved and paid ($420.00, $580.00, $186.00 and $243.00) and CLM-1003 approved for $3,750.00 and waiting for sign-off. The queue agent added a to-do item marking the 20 claims past the cap "left for a handler", so the queue instructions now keep that status for a claim that failed twice and leave claims past the cap off the list.
 - Run 3 (1 minute 55 seconds, $0.0219): CLM-1001, CLM-1008, CLM-1011, CLM-1018 and CLM-1010 again, with the same decisions as the first capped run. Every reason was two or three sentences with a policy section, every approval of $1,000.00 or less was paid and every one over it waited for sign-off, no claim was in progress, and every to-do item ended done.
 
-The claim agent read 10 to 14 sections for each claim, and 35 to 74 steps. The decisions haven't been scored against the handlers' decisions in `data/evals/`.
+On December 29, 2026, after the fixes in `docs/REVIEW_HARNESS.md` and a reseed, `uv run -m agent --cap 5` worked five claims with the new tools, which take no ids, in 3 minutes 5 seconds for $0.0244. It chose the same five claims as the first capped run and made the same decisions: CLM-1001 approved and paid $420.00, CLM-1008 and CLM-1011 approved for $2,240.00 and $1,150.00 and waiting for sign-off, CLM-1018 referred and CLM-1010 declined. No tool call passed an id, the only refusals were the two payments over the limit, every to-do item ended done and the other 20 claims stayed waiting with no steps. CLM-1018's referral reason ran to four sentences again.
+
+The claim agent read 10 to 16 sections for each claim, and 35 to 75 steps. The decisions haven't been scored against the handlers' decisions in `data/evals/`.
 
 ## The pilot's first run of the whole queue
 
@@ -55,6 +57,7 @@ On December 14, 2026, `openai/gpt-6-luna` worked all 25 claims in 2 minutes 12 s
 - The to-do list is only as current as the queue agent keeps it; the claims' statuses are the record.
 - The queue agent's context grows by a report line and a fresh copy of the to-do list for each claim: fine for 25 claims, but it would need trimming for hundreds.
 - One run works the queue at a time. Starting a run fails any claim in progress: one another run has, and one being worked on its own with `uv run -m agent CLM-…`, which isn't a run. Don't start a run while a single claim is being worked.
+- A decision's reason should be two or three sentences (`docs/SPEC.md`). Only the instructions ask for that, and on a long referral the model sometimes writes four: CLM-1018 in two of the four capped runs.
 - The payout bounds catch impossible payouts, not wrong ones: a payout under the amount claimed and the benefit's maximum can still be worked out wrongly.
 - A referral needs a handler, but nothing assigns it to one; the "Referred" filter is how the team finds them.
 - A handler can't refuse a sign-off or change the agent's decision. This waits on the head of claims operations (see `docs/PLAN.md`).
