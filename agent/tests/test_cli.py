@@ -1,8 +1,9 @@
 import importlib
+import os
 
 import pytest
 
-from agent import api, claim_agent, queue_agent
+from agent import api, claim_agent, model, queue_agent
 from agent.context import QueueRun
 from agent.records import Claim, ClaimSummary, Run, Status
 
@@ -99,3 +100,32 @@ def test_a_named_claim_and_a_cap_dont_go_together(monkeypatch):
     queued(monkeypatch)
     with pytest.raises(SystemExit):
         cli.main(["CLM-1007", "--cap", "5"])
+
+
+def model_for_a_run(monkeypatch, env_file):
+    """Run the queue from the command line with this `.env`; return its model."""
+    monkeypatch.setattr(os, "environ", os.environ.copy())
+    cli.ENV_FILE.write_text(env_file, encoding="utf-8")
+    names = []
+
+    def run_queue(cap, announce):
+        names.append(model.model().model_name)
+        run = QueueRun(run_id=1, cap=cap, announce=announce)
+        return run, Run.model_construct(summary="Done.")
+
+    monkeypatch.setattr(queue_agent, "run_queue", run_queue)
+    monkeypatch.setattr(api, "list_claims", list)
+    cli.main([])
+    return names[0]
+
+
+def test_settings_come_from_env(monkeypatch):
+    monkeypatch.delenv("MODEL_NAME", raising=False)
+    env_file = "MODEL_NAME=deepseek/deepseek-v4-pro\nOPENROUTER_API_KEY=test-key\n"
+    assert model_for_a_run(monkeypatch, env_file) == "deepseek/deepseek-v4-pro"
+
+
+def test_a_model_named_in_the_terminal_wins_over_env(monkeypatch):
+    monkeypatch.setenv("MODEL_NAME", "openrouter/free")
+    env_file = "MODEL_NAME=deepseek/deepseek-v4-pro\nOPENROUTER_API_KEY=test-key\n"
+    assert model_for_a_run(monkeypatch, env_file) == "openrouter/free"

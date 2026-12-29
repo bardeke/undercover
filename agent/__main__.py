@@ -2,9 +2,14 @@
 
 import argparse
 import sys
+from pathlib import Path
+
+from dotenv import load_dotenv
 
 from agent import api, claim_agent, queue_agent, report
 from agent.records import Status
+
+ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
 
 
 def announce(line: str) -> None:
@@ -27,7 +32,11 @@ def work_queue(cap: int | None) -> None:
 
 
 def main(argv: list[str]) -> None:
-    """Work one named claim, or run the queue agent, capped or not."""
+    """Work one named claim, or run the queue agent, capped or not.
+
+    Settings in `.env` fill in what the terminal doesn't set; the terminal wins.
+    """
+    load_dotenv(ENV_FILE)
     parser = argparse.ArgumentParser(prog="uv run -m agent")
     parser.add_argument("claim_id", nargs="?", help="work only this claim")
     parser.add_argument("--cap", type=int, help="work at most this many claims")

@@ -6,7 +6,6 @@ from backend.data import load
 from backend.models import Claim, DecisionKind, Handler, NewDecision, Status
 from backend.policies import find_policy
 
-APPROVAL_LIMIT: float = load("company.json")["payout_approval_limit"]
 BENEFIT_MAXIMUM = {
     "trip_cancellation": "trip_cancellation_max",
     "trip_interruption": "trip_cancellation_max",
@@ -17,6 +16,12 @@ BENEFIT_MAXIMUM = {
     "emergency_medical": "emergency_medical_max",
 }
 CAPPED_BY_TRIP_COST = {"trip_cancellation", "trip_interruption"}
+
+
+def approval_limit() -> float:
+    """Return the payout over which a handler must sign off, from `company.json`."""
+    limit: float = load("company.json")["payout_approval_limit"]
+    return limit
 
 
 def money(amount: float) -> str:
@@ -53,7 +58,7 @@ def status_after(decision: NewDecision) -> Status:
     """Return a claim's status once a decision is recorded."""
     if decision.decision != DecisionKind.APPROVE:
         return Status.DECIDED
-    if decision.payout > APPROVAL_LIMIT:
+    if decision.payout > approval_limit():
         return Status.WAITING_FOR_SIGN_OFF
     return Status.IN_PROGRESS
 
@@ -64,8 +69,9 @@ def payment_refusal(claim: Claim, amount: float) -> str | None:
         return f"{claim.claim_id} has no approval to pay"
     if claim.payment is not None:
         return f"{claim.claim_id} is already paid"
-    if claim.decision.payout > APPROVAL_LIMIT and claim.sign_off is None:
-        return f"A payout over {money(APPROVAL_LIMIT)} needs a handler's sign-off"
+    limit = approval_limit()
+    if claim.decision.payout > limit and claim.sign_off is None:
+        return f"A payout over {money(limit)} needs a handler's sign-off"
     if amount != claim.decision.payout:
         return (
             "The payment must match the approved payout of"
@@ -78,4 +84,4 @@ def sign_off_refusal(handler: Handler) -> str | None:
     """Say why a handler can't sign off a payout over the limit, or return None."""
     if handler.can_approve_over_limit:
         return None
-    return f"{handler.name} can't sign off a payout over {money(APPROVAL_LIMIT)}"
+    return f"{handler.name} can't sign off a payout over {money(approval_limit())}"

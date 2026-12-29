@@ -24,7 +24,7 @@ from backend.models import (
     Status,
 )
 from backend.rules import (
-    APPROVAL_LIMIT,
+    approval_limit,
     payment_refusal,
     payout_refusal,
     sign_off_refusal,
@@ -143,7 +143,7 @@ def pay_claim(
                 now(),
                 claim.claim_id,
                 DecisionKind.APPROVE,
-                APPROVAL_LIMIT,
+                approval_limit(),
             ),
         )
     if cursor.rowcount == 0:

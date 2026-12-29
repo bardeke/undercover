@@ -76,8 +76,8 @@ The code meets the written standards closely. The fixes below cover what the sta
 
 **Done when.**
 
-- [ ] `MODEL_NAME=openrouter/free uv run -m agent …` uses that model even when `.env` sets a different one
-- [ ] Importing `agent.model` or `backend.rules` reads no files
+- [x] `MODEL_NAME=openrouter/free uv run -m agent …` uses that model even when `.env` sets a different one
+- [x] Importing `agent.model` or `backend.rules` reads no files
 
 ### 6. Smaller points
 

@@ -4,7 +4,7 @@ The claims pilot is built, from `docs/PLAN.md`, and the agent's harness, from `d
 
 ## Built
 
-- `backend/`: FastAPI on SQLite, one router per area (`claims`, `steps`, `failures`, `policies`, `customers`, `handlers`, `documents`, `instructions` and `runs`) under `/api`, with the rules in `rules.py` and FastAPI dependencies that load the claim or run a path names. The database is seeded from `data/` (claims, policies, customers, plans, add-ons and handlers; never `data/evals/` or `data/security/`). Every operation has an `operation_id`, a one-line docstring and no optional inputs, and a test checks it.
+- `backend/`: FastAPI on SQLite, one router per area (`claims`, `steps`, `failures`, `policies`, `customers`, `handlers`, `documents`, `instructions` and `runs`) under `/api`, with the rules in `rules.py` (the approval limit is read from `data/company.json` when a rule needs it) and FastAPI dependencies that load the claim or run a path names. The database is seeded from `data/` (claims, policies, customers, plans, add-ons and handlers; never `data/evals/` or `data/security/`). Every operation has an `operation_id`, a one-line docstring and no optional inputs, and a test checks it.
   - Reads: `list_claims`, `get_claim`, `get_policy`, `get_claim_history` (the customer's earlier claims and their claims in the queue, without contact details), `get_instructions` and `list_handlers`.
   - Runs: `start_run` (capped at a number of claims, or not), `get_current_run`, `write_todos` (replaces the run's to-do list; each item is to do, in progress, done or left for a handler) and `finish_run` (with the summary). Starting a run finishes any run still open and records a failure on any claim still in progress, so a run that stopped part way leaves nothing stuck.
   - The documents: `list_documents` (the contents of the policy wording and the claims manual), `search_documents` (the sections that contain every word given) and `get_section` (one numbered section). The documents are split at their `## ` headings; nothing serves a whole document.
@@ -26,7 +26,7 @@ The claims pilot is built, from `docs/PLAN.md`, and the agent's harness, from `d
 - `npm run dev` starts the backend on port 8000 and the dashboard on http://localhost:5173
 - `uv run -m backend.seed` resets the database to the records in `data/`. The backend also seeds itself on first start. The database is `backend/undercover.db`, or the path in `UNDERCOVER_DB`.
 - `uv run -m agent` runs the queue agent on every waiting claim, and `uv run -m agent --cap 5` on at most five. Each prints a report line for each try at a claim as it ends, then the agent's summary and a count of how the claims ended.
-- `uv run -m agent CLM-1001` works one claim with the claim agent, and tries once more if it fails. These call the model in `MODEL_NAME`, or `deepseek/deepseek-v4.1-flash` at low reasoning effort by default, through OpenRouter.
+- `uv run -m agent CLM-1001` works one claim with the claim agent, and tries once more if it fails. These call the model in `MODEL_NAME`, or `deepseek/deepseek-v4.1-flash` at low reasoning effort by default, through OpenRouter. They read `.env` at the repo root when they start, and a setting made in the terminal wins over it: `MODEL_NAME=openrouter/free uv run -m agent --cap 5` on a Mac, or `$env:MODEL_NAME="openrouter/free"; uv run -m agent --cap 5` in PowerShell.
 - `npm run types` regenerates the dashboard's types after a change to `backend/models.py`
 - `npm run check` runs every check
 
