@@ -40,9 +40,9 @@ The code meets the written standards closely. The fixes below cover what the sta
 
 **Done when.**
 
-- [ ] For each operation in the table, a test reads the record, changes it through another request (for example, pays the claim), then makes the write with the stale record, and the write is refused with nothing changed
-- [ ] A test pays a claim, then sends the same payment again, and the second is refused with the paid amount and time unchanged
-- [ ] All existing workflow tests pass unchanged
+- [x] For each operation in the table, a test reads the record, changes it through another request (for example, pays the claim), then makes the write with the stale record, and the write is refused with nothing changed
+- [x] A test pays a claim, then sends the same payment again, and the second is refused with the paid amount and time unchanged
+- [x] All existing workflow tests pass unchanged
 
 ## Should fix
 

@@ -11,6 +11,7 @@ from backend.clock import now
 from backend.db import Database
 from backend.failures import record_failure
 from backend.models import NewFailure, NewRun, NewSummary, NewTodos, Run, Status
+from backend.stale_writes import refuse_stale
 
 router = APIRouter()
 
@@ -41,7 +42,10 @@ def unfinished_run(run_id: int, connection: Database) -> Run:
 
 
 def stop_earlier_runs(connection: sqlite3.Connection, run_id: int) -> None:
-    """Finish any earlier run left open, and fail each claim it left in progress."""
+    """Finish any earlier run left open, and fail each claim it left in progress.
+
+    A claim that moves on while this runs is left as it is.
+    """
     with connection:
         connection.execute(
             "UPDATE runs SET finished_at = ?, summary = ?"
@@ -84,9 +88,13 @@ def write_todos(
 ) -> Run:
     """Replace the to-do list of a run that hasn't finished."""
     with connection:
-        connection.execute(
-            "UPDATE runs SET todos = ? WHERE run_id = ?",
+        cursor = connection.execute(
+            "UPDATE runs SET todos = ? WHERE run_id = ? AND finished_at IS NULL",
             (json.dumps(todos.model_dump(mode="json")["todos"]), run.run_id),
+        )
+    if cursor.rowcount == 0:
+        refuse_stale(
+            f"Run {run.run_id}", lambda: unfinished_run(run.run_id, connection)
         )
     return find_run(connection, run.run_id)
 
@@ -99,8 +107,13 @@ def finish_run(
 ) -> Run:
     """Finish a run with its summary for the handlers."""
     with connection:
-        connection.execute(
-            "UPDATE runs SET finished_at = ?, summary = ? WHERE run_id = ?",
+        cursor = connection.execute(
+            "UPDATE runs SET finished_at = ?, summary = ?"
+            " WHERE run_id = ? AND finished_at IS NULL",
             (now(), summary.summary, run.run_id),
+        )
+    if cursor.rowcount == 0:
+        refuse_stale(
+            f"Run {run.run_id}", lambda: unfinished_run(run.run_id, connection)
         )
     return find_run(connection, run.run_id)
