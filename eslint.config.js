@@ -20,7 +20,7 @@ export default defineConfig(
     linterOptions: { reportUnusedDisableDirectives: "error" },
     languageOptions: {
       parserOptions: {
-        projectService: true,
+        projectService: { allowDefaultProject: ["dashboard/types.mjs"] },
         tsconfigRootDir: import.meta.dirname,
       },
     },

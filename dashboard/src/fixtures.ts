@@ -59,9 +59,28 @@ export const approval = {
 
 export const policy: Policy = {
   policy_id: "POL-2001",
-  plan: { plan: "premium", name: "UnderCover Premium", deductible: 50 },
+  customer_id: "CUS-3001",
+  plan: {
+    plan: "premium",
+    name: "UnderCover Premium",
+    trip_cancellation_max: 5000,
+    trip_delay_waiting_hours: 6,
+    trip_delay_max: 800,
+    baggage_delay_waiting_hours: 12,
+    baggage_delay_max: 300,
+    baggage_max: 1500,
+    per_item_limit: 300,
+    passport_max: 250,
+    emergency_medical_max: 100000,
+    deductible: 50,
+  },
   add_ons: [
-    { add_on: "electronics_plus", name: "Electronics Plus", effect: "" },
+    {
+      add_on: "electronics_plus",
+      name: "Electronics Plus",
+      effect: "",
+      electronics_per_item_limit: null,
+    },
   ],
   purchased_on: "2026-04-22",
   sold_through: "Meridian Air checkout",
@@ -72,6 +91,7 @@ export const policy: Policy = {
     trip_cost: 3100,
   },
   travelers: ["Maya Patel"],
+  status: "active",
 };
 
 export const history: ClaimHistory = {
@@ -82,10 +102,21 @@ export const history: ClaimHistory = {
     {
       claim_id: "CLM-0412",
       filed_on: "2024-08-19",
+      incident_date: "2024-08-09",
       claim_type: "baggage_delay",
       summary: "Checked bag arrived 30 hours late in Lisbon",
       outcome: "approved",
       amount_paid: 140,
+    },
+  ],
+  claims_in_queue: [
+    {
+      claim_id: "CLM-1001",
+      submitted_on: "2026-06-24",
+      incident_date: "2026-06-18",
+      claim_type: "trip_delay",
+      summary: "Flight home canceled by the airline, rebooked the next morning",
+      status: "waiting",
     },
   ],
 };

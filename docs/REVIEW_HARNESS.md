@@ -65,8 +65,8 @@ The code meets the written standards closely. The fixes below cover what the sta
 
 **Done when.**
 
-- [ ] `api.ts` uses the generated types; no model is written out by hand
-- [ ] A check fails if the generated file is out of date with the backend
+- [x] `api.ts` uses the generated types; no model is written out by hand
+- [x] A check fails if the generated file is out of date with the backend
 
 ### 5. No side effects on import
 

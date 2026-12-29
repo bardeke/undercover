@@ -1,147 +1,19 @@
-export type Status =
-  | "waiting"
-  | "in_progress"
-  | "waiting_for_sign_off"
-  | "decided"
-  | "left_for_handler";
-export type DecisionKind = "approve" | "decline" | "refer";
-export type StepKind =
-  "tool_call" | "tool_result" | "message" | "read" | "failed";
+import type { Components } from "./schema";
 
-export interface Decision {
-  decision: DecisionKind;
-  payout: number;
-  reason: string;
-  policy_section: string;
-  decided_at: string;
-}
-
-export interface Payment {
-  amount: number;
-  paid_at: string;
-}
-
-export interface SignOff {
-  handler_id: string;
-  handler_name: string;
-  signed_off_at: string;
-}
-
-export interface ClaimSummary {
-  claim_id: string;
-  customer_name: string;
-  claim_type: string;
-  summary: string;
-  amount_claimed: number;
-  submitted_on: string;
-  status: Status;
-  failures: number;
-  decision: Decision | null;
-  payment: Payment | null;
-}
-
-export interface Item {
-  description: string;
-  category: string;
-  amount: number;
-}
-
-export interface ClaimDocument {
-  name: string;
-  type: string;
-  content: string;
-}
-
-export interface Claim extends ClaimSummary {
-  policy_id: string;
-  customer_id: string;
-  incident_date: string;
-  incident_location: string;
-  story: string;
-  items: Item[];
-  documents: ClaimDocument[];
-  sign_off: SignOff | null;
-}
-
-export interface Plan {
-  plan: string;
-  name: string;
-  deductible: number;
-}
-
-export interface AddOn {
-  add_on: string;
-  name: string;
-  effect: string;
-}
-
-export interface Policy {
-  policy_id: string;
-  plan: Plan;
-  add_ons: AddOn[];
-  purchased_on: string;
-  sold_through: string;
-  trip: {
-    destination: string;
-    departs_on: string;
-    returns_on: string;
-    trip_cost: number;
-  };
-  travelers: string[];
-}
-
-export interface PreviousClaim {
-  claim_id: string;
-  filed_on: string;
-  claim_type: string;
-  summary: string;
-  outcome: string;
-  amount_paid: number;
-}
-
-export interface ClaimHistory {
-  customer_id: string;
-  name: string;
-  customer_since: string;
-  previous_claims: PreviousClaim[];
-}
-
-export interface Step {
-  step_id: number;
-  claim_id: string;
-  thread_id: string;
-  kind: StepKind;
-  text: string;
-  created_at: string;
-}
-
-export type TodoStatus = "to_do" | "in_progress" | "done" | "left_for_handler";
-
-export interface Todo {
-  text: string;
-  status: TodoStatus;
-}
-
-export interface Run {
-  run_id: number;
-  cap: number | null;
-  started_at: string;
-  finished_at: string | null;
-  summary: string | null;
-  todos: Todo[];
-}
-
-export interface Handler {
-  handler_id: string;
-  name: string;
-  role: string;
-  can_approve_over_limit: boolean;
-}
-
-export interface Instructions {
-  queue: string;
-  claim: string;
-}
+// The backend's models, generated from its OpenAPI schema by `npm run types`.
+type Schemas = Components["schemas"];
+export type Status = Schemas["Status"];
+export type DecisionKind = Schemas["DecisionKind"];
+export type TodoStatus = Schemas["TodoStatus"];
+export type Decision = Schemas["Decision"];
+export type ClaimSummary = Schemas["ClaimSummary"];
+export type Claim = Schemas["Claim"];
+export type Policy = Schemas["Policy"];
+export type ClaimHistory = Schemas["ClaimHistory"];
+export type Step = Schemas["Step"];
+export type Run = Schemas["Run"];
+export type Handler = Schemas["Handler"];
+export type Instructions = Schemas["Instructions"];
 
 const BASE = "/api";
 

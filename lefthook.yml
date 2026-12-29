@@ -12,6 +12,7 @@ pre-commit:
           - run: uv run ruff format {staged_files}
             stage_fixed: true
           - run: npm run check:python
+          - run: npm run check:types
 
     - name: typescript
       glob: ["{dashboard,e2e}/**", "*.config.*"]
