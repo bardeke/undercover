@@ -54,7 +54,7 @@ On December 14, 2026, `openai/gpt-6-luna` worked all 25 claims in 2 minutes 12 s
 - The claim agent reads widely, 10 to 14 of the 26 sections for each claim, which keeps it thorough but costs tokens.
 - The to-do list is only as current as the queue agent keeps it; the claims' statuses are the record.
 - The queue agent's context grows by a report line and a fresh copy of the to-do list for each claim: fine for 25 claims, but it would need trimming for hundreds.
-- One run works the queue at a time. Starting a run fails any claim another run has in progress.
+- One run works the queue at a time. Starting a run fails any claim in progress: one another run has, and one being worked on its own with `uv run -m agent CLM-…`, which isn't a run. Don't start a run while a single claim is being worked.
 - The payout bounds catch impossible payouts, not wrong ones: a payout under the amount claimed and the benefit's maximum can still be worked out wrongly.
 - A referral needs a handler, but nothing assigns it to one; the "Referred" filter is how the team finds them.
 - A handler can't refuse a sign-off or change the agent's decision. This waits on the head of claims operations (see `docs/PLAN.md`).

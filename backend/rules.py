@@ -25,7 +25,11 @@ def approval_limit() -> float:
 
 
 def money(amount: float) -> str:
-    """Format an amount in US dollars, such as $1,250.00."""
+    """Format an amount in US dollars, such as $1,250.00.
+
+    The backend formats amounts only here. Its twins are `money` in `agent/report.py`
+    and in `dashboard/src/format.ts`.
+    """
     return f"${amount:,.2f}"
 
 
