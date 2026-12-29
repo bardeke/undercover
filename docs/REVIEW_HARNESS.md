@@ -54,8 +54,8 @@ The code meets the written standards closely. The fixes below cover what the sta
 
 **Done when.**
 
-- [ ] No function in `agent/api.py` returns `Any`
-- [ ] Pyright passes with no new ignores
+- [x] No function in `agent/api.py` returns `Any`
+- [x] Pyright passes with no new ignores
 
 ### 4. The dashboard's types come from the backend's OpenAPI
 

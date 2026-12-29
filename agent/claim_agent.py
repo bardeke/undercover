@@ -8,9 +8,10 @@ from langchain.agents.middleware import AgentMiddleware, ModelCallLimitMiddlewar
 from langchain_core.language_models import BaseChatModel
 
 from agent import api, report
-from agent.api import Refused, Status
+from agent.api import Refused
 from agent.context import ClaimTry
 from agent.model import model
+from agent.records import Status
 from agent.recovery import recovery
 from agent.steps import RecordSteps
 from agent.tools import TOOLS
@@ -28,7 +29,7 @@ def decide(claim_try: ClaimTry, llm: BaseChatModel | None) -> None:
     agent = create_agent(
         llm or model(),
         tools=TOOLS,
-        system_prompt=api.get_instructions()["claim"],
+        system_prompt=api.get_instructions().claim,
         middleware=middleware,
         context_schema=ClaimTry,
     )
@@ -41,7 +42,7 @@ def decide(claim_try: ClaimTry, llm: BaseChatModel | None) -> None:
 def settle(claim_try: ClaimTry, problem: str | None) -> str:
     """Record a failure if the try left the claim in progress; report how it ended."""
     claim = api.get_claim(claim_try.claim_id)
-    if claim["status"] != Status.IN_PROGRESS:
+    if claim.status != Status.IN_PROGRESS:
         return report.line(claim, problem)
     reason = problem or report.unfinished(claim)
     failed = api.fail_claim(claim_try.claim_id, claim_try.thread_id, reason)

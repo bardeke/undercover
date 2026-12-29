@@ -10,10 +10,13 @@ from langgraph.runtime import Runtime
 from langgraph.types import Command
 
 from agent import api
-from agent.api import StepKind
 from agent.context import ClaimTry
+from agent.records import DocumentId, Section, StepKind
 
-DOCUMENT_NAMES = {"policy_wording": "Policy wording", "claims_manual": "Claims manual"}
+DOCUMENT_NAMES = {
+    DocumentId.POLICY_WORDING: "Policy wording",
+    DocumentId.CLAIMS_MANUAL: "Claims manual",
+}
 
 
 def reply_steps(message: AIMessage) -> list[tuple[StepKind, str]]:
@@ -28,11 +31,9 @@ def reply_steps(message: AIMessage) -> list[tuple[StepKind, str]]:
 def result_step(message: ToolMessage) -> tuple[StepKind, str]:
     """Describe a tool's result, or name the section the agent read."""
     if message.name == "get_section" and message.status == "success":
-        section = json.loads(message.text)
-        document = DOCUMENT_NAMES[section["document_id"]]
-        return StepKind.READ, (
-            f"{document}, section {section['number']}: {section['title']}"
-        )
+        section = Section.model_validate_json(message.text)
+        document = DOCUMENT_NAMES[section.document_id]
+        return StepKind.READ, f"{document}, section {section.number}: {section.title}"
     return StepKind.TOOL_RESULT, f"{message.name}: {message.text}"
 
 

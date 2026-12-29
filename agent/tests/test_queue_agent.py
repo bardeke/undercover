@@ -37,13 +37,13 @@ def test_a_capped_run_plans_works_and_sums_up(client):
     first_helper = helpers["CLM-1003"][0]
     run, finished = queue_agent.run_queue(2, lines.append, queue, claim_models(helpers))
     assert lines == ["CLM-1003: declined", "CLM-1001: declined"]
-    assert finished["summary"] == "Two claims declined."
-    assert finished["finished_at"]
-    assert finished["todos"] == [
+    assert finished.summary == "Two claims declined."
+    assert finished.finished_at
+    assert [todo.model_dump() for todo in finished.todos] == [
         {"text": "Work CLM-1003", "status": "done"},
         {"text": "Work CLM-1001", "status": "done"},
     ]
-    assert calls.get_current_run(client).json() == finished
+    assert calls.get_current_run(client).json() == finished.model_dump()
     assert run.taken == {"CLM-1003", "CLM-1001"}
     threads = [
         {step["thread_id"] for step in calls.list_steps(client, claim_id).json()}
@@ -92,7 +92,7 @@ def test_a_failed_claim_doesnt_stop_the_run_and_twice_is_left_for_a_handler(
         "CLM-1001: failed twice (RuntimeError: The model provider is down),"
         " left for a handler",
     ]
-    assert finished["summary"] == "One declined, one left for a handler."
+    assert finished.summary == "One declined, one left for a handler."
     assert calls.get_claim(client, "CLM-1001").json()["status"] == "left_for_handler"
 
 
@@ -130,14 +130,14 @@ def test_the_agent_is_sent_back_to_claims_it_missed(client):
         " them: CLM-1003, CLM-1004,"
     )
     assert run.taken == {"CLM-1001", "CLM-1002", "CLM-1003"}
-    assert finished["summary"] == "Three declined."
+    assert finished.summary == "Three declined."
 
 
 def test_a_run_ends_after_two_reminders(client):
     queue = stub(work("CLM-1001"), say("Done."), say("Still done."), say("Done!"))
     helpers = {"CLM-1001": [declines("CLM-1001")]}
     _, finished = queue_agent.run_queue(3, print, queue, claim_models(helpers))
-    assert finished["summary"] == "Done!"
+    assert finished.summary == "Done!"
     reminders = [
         message
         for message in queue.prompts[-1]

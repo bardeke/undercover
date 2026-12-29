@@ -4,6 +4,7 @@ import pytest
 
 from agent import api, claim_agent, queue_agent
 from agent.context import QueueRun
+from agent.records import Claim, ClaimSummary, Run, Status
 
 cli = importlib.import_module("agent.__main__")
 
@@ -19,7 +20,9 @@ def worked(monkeypatch, tries):
         return line
 
     monkeypatch.setattr(
-        api, "get_claim", lambda claim_id: {"status": statuses[claim_id]}
+        api,
+        "get_claim",
+        lambda claim_id: Claim.model_construct(status=statuses[claim_id]),
     )
     monkeypatch.setattr(claim_agent, "work", work)
     return done
@@ -33,15 +36,15 @@ def queued(monkeypatch):
         caps.append(cap)
         announce("CLM-1001: declined")
         run = QueueRun(run_id=1, cap=cap, announce=announce, taken={"CLM-1001"})
-        return run, {"summary": "One claim declined."}
+        return run, Run.model_construct(summary="One claim declined.")
 
     monkeypatch.setattr(queue_agent, "run_queue", run_queue)
     monkeypatch.setattr(
         api,
         "list_claims",
         lambda: [
-            {"claim_id": "CLM-1001", "status": "decided"},
-            {"claim_id": "CLM-1002", "status": "waiting"},
+            ClaimSummary.model_construct(claim_id="CLM-1001", status=Status.DECIDED),
+            ClaimSummary.model_construct(claim_id="CLM-1002", status=Status.WAITING),
         ],
     )
     return caps

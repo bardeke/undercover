@@ -1,17 +1,18 @@
 """The queue agent's tools: the waiting claims, the to-do list, handing over a claim."""
 
 from threading import Lock
-from typing import Any, Literal
+from typing import Literal
 
 from langchain.tools import ToolRuntime
 from langchain_core.tools import tool
 from pydantic import BaseModel
 
 from agent import api, claim_agent, report
-from agent.api import Status
 from agent.context import QueueRun
+from agent.records import Status
+from agent.tool_results import as_json
 
-SHOWN = ("claim_id", "claim_type", "summary", "amount_claimed", "submitted_on")
+SHOWN = {"claim_id", "claim_type", "summary", "amount_claimed", "submitted_on"}
 # The agent can hand over several claims at once, and they run side by side.
 TAKING = Lock()
 
@@ -22,13 +23,15 @@ class Todo(BaseModel):
 
 
 @tool
-def list_waiting_claims() -> list[dict[str, Any]]:
+def list_waiting_claims() -> str:
     """List the claims waiting in the queue, with how many tries at each have failed."""
-    return [
-        {**{key: claim[key] for key in SHOWN}, "failed_tries": claim["failures"]}
-        for claim in api.list_claims()
-        if claim["status"] == Status.WAITING
-    ]
+    return as_json(
+        [
+            {**claim.model_dump(include=SHOWN), "failed_tries": claim.failures}
+            for claim in api.list_claims()
+            if claim.status == Status.WAITING
+        ]
+    )
 
 
 @tool
@@ -42,7 +45,7 @@ def write_todos(todos: list[Todo], runtime: ToolRuntime[QueueRun]) -> str:
 def work_claim(claim_id: str, runtime: ToolRuntime[QueueRun]) -> str:
     """Hand one waiting claim to a new claim agent; return how it ended, in a line."""
     run = runtime.context
-    waiting = api.get_claim(claim_id)["status"] == Status.WAITING
+    waiting = api.get_claim(claim_id).status == Status.WAITING
     with TAKING:
         capped = waiting and not run.take(claim_id)
     if capped:

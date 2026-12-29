@@ -4,7 +4,7 @@ import argparse
 import sys
 
 from agent import api, claim_agent, queue_agent, report
-from agent.api import Status
+from agent.records import Status
 
 
 def announce(line: str) -> None:
@@ -15,14 +15,14 @@ def announce(line: str) -> None:
 def work_one(claim_id: str) -> None:
     """Work one claim, and once more if it goes back in the queue."""
     announce(claim_agent.work(claim_id))
-    if api.get_claim(claim_id)["status"] == Status.WAITING:
+    if api.get_claim(claim_id).status == Status.WAITING:
         announce(claim_agent.work(claim_id))
 
 
 def work_queue(cap: int | None) -> None:
     """Run the queue agent, then print its summary and a count of the claims."""
     run, finished = queue_agent.run_queue(cap, announce)
-    announce(f"\nSummary:\n{finished['summary']}\n")
+    announce(f"\nSummary:\n{finished.summary}\n")
     announce(report.tally(api.list_claims(), run.taken))
 
 

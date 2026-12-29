@@ -271,11 +271,11 @@ def test_a_backend_call_that_fails_is_retried_then_passed_to_the_model(
     call_backend = api.call
     tries = []
 
-    def flaky(method, path, body=None, params=None):
+    def flaky(record, method, path, body=None, params=None):
         if path.startswith("/policies/"):
             tries.append(path)
             raise httpx.ConnectError("The backend is down")
-        return call_backend(method, path, body, params)
+        return call_backend(record, method, path, body, params)
 
     monkeypatch.setattr(api, "call", flaky)
     line = claim_agent.work(

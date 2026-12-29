@@ -7,8 +7,8 @@ from langchain_core.messages import AIMessage, HumanMessage
 from langgraph.runtime import Runtime
 
 from agent import api
-from agent.api import Status
 from agent.context import QueueRun
+from agent.records import Status
 
 REMINDER_LIMIT = 2
 
@@ -25,10 +25,10 @@ def missed(run: QueueRun) -> list[str]:
     """
     room = run.room()
     return [
-        claim["claim_id"]
+        claim.claim_id
         for claim in api.list_claims()
-        if claim["status"] == Status.WAITING
-        and (claim["claim_id"] in run.taken or room is None or room > 0)
+        if claim.status == Status.WAITING
+        and (claim.claim_id in run.taken or room is None or room > 0)
     ]
 
 
